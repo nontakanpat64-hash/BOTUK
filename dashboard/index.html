@@ -54,6 +54,7 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 .module-editor input,.module-editor textarea{width:100%;margin:5px 0;background:#080808;color:#fff;border:1px solid #666;padding:10px;font:14px Kanit,sans-serif}.module-editor textarea{min-height:76px;resize:vertical}
 .record-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}.record-card{background:#101010;border:1px solid #555;padding:14px;border-radius:8px;overflow-wrap:anywhere}.record-card h3{margin:0 0 8px}.record-card img,.evidence{max-width:100%;max-height:230px;object-fit:contain;display:block;margin-top:10px;border:1px solid #555}.record-actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.record-actions button{cursor:pointer}
 .event-check-card input[type=file]{color:#ccc;max-width:100%}
+input[type="file"][accept*="image/"].paste-only-input{display:none!important;width:0!important;height:0!important;position:absolute!important;opacity:0!important;pointer-events:none!important}
 .paste-image-zone{margin:7px 0 12px;padding:14px;border:1px dashed #888;border-radius:7px;background:#171717;color:#ddd;text-align:center;cursor:pointer;font-size:13px}.paste-image-zone:focus{outline:2px solid #e51d32;outline-offset:2px}.paste-image-zone:hover{border-color:#e51d32;background:#201214}
 @media(max-width:520px){.admin-bar{justify-content:stretch}.admin-bar input{max-width:none;flex:1}}
 
@@ -135,38 +136,49 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 let latestData=null;
 let lastCheckinSignature="";
 
-// Visible Ctrl+V paste targets for every image upload field.
+// Paste-only image attachment: users never need to open the file picker.
 let lastImagePasteInput=null;
 function setupImagePasteZones(root=document){
   root.querySelectorAll?.('input[type="file"][accept*="image/"]').forEach(input=>{
-    if(input.dataset.pasteZoneReady)return;input.dataset.pasteZoneReady='1';
-    const zone=document.createElement('div');zone.className='paste-image-zone';zone.tabIndex=0;zone.setAttribute('role','button');
-    zone.textContent='คลิกตรงนี้ แล้วกด Ctrl+V เพื่อวางรูปภาพ';
+    if(input.dataset.pasteZoneReady)return;
+    input.dataset.pasteZoneReady='1'; input.classList.add('paste-only-input');
+    input.removeAttribute('required'); input.setAttribute('tabindex','-1');
+    const zone=document.createElement('div'); zone.className='paste-image-zone'; zone.tabIndex=0; zone.setAttribute('role','button'); zone.setAttribute('aria-label','วางรูปภาพด้วย Ctrl+V');
+    zone.textContent='คลิกพื้นที่นี้ แล้วกด Ctrl+V เพื่อแนบรูปภาพ (ไม่ต้องเลือกไฟล์)';
     input.insertAdjacentElement('afterend',zone);
-    zone.addEventListener('click',()=>{lastImagePasteInput=input;zone.focus();});
-    zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lastImagePasteInput=input;zone.focus();}});
+    const activate=()=>{lastImagePasteInput=input;zone.focus();};
+    zone.addEventListener('click',activate);
+    zone.addEventListener('focus',()=>{lastImagePasteInput=input;});
+    zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+    zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('paste-ready');});
+    zone.addEventListener('dragleave',()=>zone.classList.remove('paste-ready'));
+    zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('paste-ready');const f=Array.from(e.dataTransfer?.files||[]).find(x=>x.type.startsWith('image/'));if(f)putImageOnInput(input,f);});
   });
+}
+function putImageOnInput(input,file){
+  if(!input?.isConnected||!file)return;
+  if(!file.type?.startsWith('image/')){alert('กรุณาวางไฟล์รูปภาพเท่านั้น');return;}
+  if(file.size>5*1024*1024){alert('รูปภาพต้องมีขนาดไม่เกิน 5MB');return;}
+  const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
+  const namedFile=new File([file],file.name||`pasted-image-${Date.now()}.${ext}`,{type:file.type});
+  const dt=new DataTransfer();dt.items.add(namedFile);input.files=dt.files;
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  const zone=input.nextElementSibling;if(zone?.classList.contains('paste-image-zone'))zone.textContent='✓ แนบรูปแล้ว · '+namedFile.name+' (คลิกแล้ว Ctrl+V เพื่อเปลี่ยนรูป)';
 }
 setupImagePasteZones();
 new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)setupImagePasteZones(n);}))).observe(document.body,{childList:true,subtree:true});
-document.addEventListener('click',event=>{
-  const input=event.target?.closest?.('input[type="file"][accept*="image/"]');
-  const zone=event.target?.closest?.('.paste-image-zone');
-  if(input)lastImagePasteInput=input;else if(zone){const next=zone.previousElementSibling;if(next?.matches?.('input[type="file"][accept*="image/"]'))lastImagePasteInput=next;}
-},true);
+document.addEventListener('focusin',event=>{const zone=event.target?.closest?.('.paste-image-zone');if(zone){const input=zone.previousElementSibling;if(input?.matches?.('input[type="file"][accept*="image/"]'))lastImagePasteInput=input;}},true);
 document.addEventListener('paste',event=>{
-  const items=Array.from(event.clipboardData?.items||[]);
-  const item=items.find(x=>x.type&&x.type.startsWith('image/'));if(!item)return;
+  const clipboard=event.clipboardData; if(!clipboard)return;
+  const item=Array.from(clipboard.items||[]).find(x=>x.type?.startsWith('image/'));
+  const file=item?.getAsFile()||Array.from(clipboard.files||[]).find(x=>x.type?.startsWith('image/'));
+  if(!file)return;
   const zone=event.target?.closest?.('.paste-image-zone');
   let input=lastImagePasteInput;
   if(zone){const prev=zone.previousElementSibling;if(prev?.matches?.('input[type="file"][accept*="image/"]'))input=prev;}
   if(!input||!input.isConnected)return;
-  const file=item.getAsFile();if(!file)return;event.preventDefault();
-  const dt=new DataTransfer();const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
-  dt.items.add(new File([file],`pasted-image-${Date.now()}.${ext}`,{type:file.type}));input.files=dt.files;
-  input.dispatchEvent(new Event('change',{bubbles:true}));
-  const zoneEl=input.nextElementSibling;if(zoneEl?.classList.contains('paste-image-zone'))zoneEl.textContent='✓ วางรูปภาพแล้ว · '+(file.name||'Clipboard image');
-});
+  event.preventDefault(); putImageOnInput(input,file);
+},true);
 
 let speechEnabled=false;
 const spokenAlerts=new Set();

@@ -1,6 +1,51 @@
 
 let latestData=null;
 let lastCheckinSignature="";
+
+// Paste-only image attachment: users never need to open the file picker.
+let lastImagePasteInput=null;
+function setupImagePasteZones(root=document){
+  root.querySelectorAll?.('input[type="file"][accept*="image/"]').forEach(input=>{
+    if(input.dataset.pasteZoneReady)return;
+    input.dataset.pasteZoneReady='1'; input.classList.add('paste-only-input');
+    input.removeAttribute('required'); input.setAttribute('tabindex','-1');
+    const zone=document.createElement('div'); zone.className='paste-image-zone'; zone.tabIndex=0; zone.setAttribute('role','button'); zone.setAttribute('aria-label','วางรูปภาพด้วย Ctrl+V');
+    zone.textContent='คลิกพื้นที่นี้ แล้วกด Ctrl+V เพื่อแนบรูปภาพ (ไม่ต้องเลือกไฟล์)';
+    input.insertAdjacentElement('afterend',zone);
+    const activate=()=>{lastImagePasteInput=input;zone.focus();};
+    zone.addEventListener('click',activate);
+    zone.addEventListener('focus',()=>{lastImagePasteInput=input;});
+    zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}});
+    zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('paste-ready');});
+    zone.addEventListener('dragleave',()=>zone.classList.remove('paste-ready'));
+    zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('paste-ready');const f=Array.from(e.dataTransfer?.files||[]).find(x=>x.type.startsWith('image/'));if(f)putImageOnInput(input,f);});
+  });
+}
+function putImageOnInput(input,file){
+  if(!input?.isConnected||!file)return;
+  if(!file.type?.startsWith('image/')){alert('กรุณาวางไฟล์รูปภาพเท่านั้น');return;}
+  if(file.size>5*1024*1024){alert('รูปภาพต้องมีขนาดไม่เกิน 5MB');return;}
+  const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
+  const namedFile=new File([file],file.name||`pasted-image-${Date.now()}.${ext}`,{type:file.type});
+  const dt=new DataTransfer();dt.items.add(namedFile);input.files=dt.files;
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  const zone=input.nextElementSibling;if(zone?.classList.contains('paste-image-zone'))zone.textContent='✓ แนบรูปแล้ว · '+namedFile.name+' (คลิกแล้ว Ctrl+V เพื่อเปลี่ยนรูป)';
+}
+setupImagePasteZones();
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)setupImagePasteZones(n);}))).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('focusin',event=>{const zone=event.target?.closest?.('.paste-image-zone');if(zone){const input=zone.previousElementSibling;if(input?.matches?.('input[type="file"][accept*="image/"]'))lastImagePasteInput=input;}},true);
+document.addEventListener('paste',event=>{
+  const clipboard=event.clipboardData; if(!clipboard)return;
+  const item=Array.from(clipboard.items||[]).find(x=>x.type?.startsWith('image/'));
+  const file=item?.getAsFile()||Array.from(clipboard.files||[]).find(x=>x.type?.startsWith('image/'));
+  if(!file)return;
+  const zone=event.target?.closest?.('.paste-image-zone');
+  let input=lastImagePasteInput;
+  if(zone){const prev=zone.previousElementSibling;if(prev?.matches?.('input[type="file"][accept*="image/"]'))input=prev;}
+  if(!input||!input.isConnected)return;
+  event.preventDefault(); putImageOnInput(input,file);
+},true);
+
 let speechEnabled=false;
 const spokenAlerts=new Set();
 let thaiVoices=[];
@@ -134,7 +179,9 @@ async function addMember(){
   const input=document.getElementById('memberName');const name=input.value.trim();if(!name){alert('กรุณากรอกชื่อสมาชิก');return;}
   try{await apiPost('/api/members',{name});input.value='';await refresh();}catch(e){alert(e.message);}
 }
-async function removeMember(id){if(!confirm('ยืนยันลบสมาชิกคนนี้? ประวัติเช็คชื่อเดิมจะยังคงอยู่'))return;try{await apiPost('/api/members',{id});await refresh();}catch(e){alert(e.message);}}
+
+async function renameMember(id){if(!latestData?.admin)return;const m=(latestData.members||[]).find(x=>x.id===id);if(!m)return;const name=prompt('แก้ไขชื่อสมาชิก',m.name||'');if(name===null)return;try{await apiRequest('/api/members','PATCH',{id,name:name.trim()});await refresh();alert('แก้ไขชื่อสมาชิกแล้ว');}catch(e){alert(e.message);}}
+async function removeMember(id){if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}if(!id)return;if(!confirm('ยืนยันลบสมาชิกคนนี้? ประวัติเช็คชื่อเดิมจะยังคงอยู่'))return;try{await apiRequest('/api/members','DELETE',{id});await refresh();}catch(e){alert(e.message);}}
 async function setAttendance(eventId,memberId,status){
   try{await apiPost('/api/attendance',{event_id:eventId,member_id:memberId,status});await refresh();}
   catch(e){alert(e.message);}
@@ -142,7 +189,7 @@ async function setAttendance(eventId,memberId,status){
 function renderCheckin(data){
   const members=data.members||[];const attendance=data.attendance||{};
   document.getElementById('memberCount').textContent=`สมาชิก ${members.length} คน`;
-  document.getElementById('memberRoster').innerHTML=members.length?`<table class="member-table"><thead><tr><th>สมาชิก</th><th>จัดการ</th></tr></thead><tbody>${members.map(m=>`<tr><td>${escapeHtml(m.name)}</td><td>${data.admin?`<button class="status-btn" onclick="removeMember('${m.id}')">ลบ</button>`:'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-small">ยังไม่มีสมาชิก · เพิ่มรายชื่อด้านบนก่อนเริ่มเช็คชื่อ</div>';
+  document.getElementById('memberRoster').innerHTML=members.length?`<table class="member-table"><thead><tr><th>สมาชิก</th><th>จัดการ</th></tr></thead><tbody>${members.map(m=>`<tr><td>${escapeHtml(m.name)}</td><td>${data.admin?`<button class="status-btn" onclick="renameMember('${m.id}')">แก้ไขชื่อ</button> <button class="status-btn danger" onclick="removeMember('${m.id}')">ลบ</button>`:'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-small">ยังไม่มีสมาชิก · เพิ่มรายชื่อด้านบนก่อนเริ่มเช็คชื่อ</div>';
   const now=Number(data.now_timestamp||Date.now()/1000);const visible=[];
   // Show the event only from its scheduled start until 10 minutes afterwards.
   for(const cat of (data.categories||[]))for(const ev of (cat.events||[])){
@@ -157,7 +204,7 @@ function renderCheckin(data){
     const records=attendance[ev.event_id]||{};const marked=Object.keys(records).length;
     const pendingMembers=members.filter(m=>m.id===data.current_member_id&&!records[m.id]);
     const stateText=`เปิดให้ลงชื่อ · เหลือเวลา ${fmtDuration(ev.remaining)} ก่อนปิดรอบ`;
-    const evidence=`<div class="checkin-toolbar"><label class="muted">แนบรูปกิจกรรม / หลักฐาน</label><input type="file" accept="image/*" id="evidence-${ev.timestamp}"><button class="status-btn" onclick="attachEventEvidence('${escapeHtml(ev.event_id)}',${ev.timestamp})">อัปโหลดรูป</button>${data.event_photos?.[ev.event_id]?`<a class="muted" href="${escapeHtml(data.event_photos[ev.event_id])}" target="_blank" rel="noopener">ดูรูปกิจกรรม</a>`:''}</div>`;
+    const evidence=`<div class="checkin-toolbar"><label class="muted">แนบรูปกิจกรรม / หลักฐาน</label><input type="file" accept="image/*" required id="evidence-${ev.timestamp}"><button class="status-btn" onclick="attachEventEvidence('${escapeHtml(ev.event_id)}',${ev.timestamp})">อัปโหลดรูป</button>${data.event_photos?.[ev.event_id]?`<a class="muted" href="${escapeHtml(data.event_photos[ev.event_id])}" target="_blank" rel="noopener">ดูรูปกิจกรรม</a>`:''}</div>`;
     const self=members.find(m=>m.id===data.current_member_id);const memberRows=data.admin?`<table class="member-table"><thead><tr><th>สมาชิก</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>${members.map(m=>{const rec=records[m.id];return `<tr><td>${escapeHtml(m.name)}</td><td>${rec?escapeHtml(rec.status):'ยังไม่ลงชื่อ'}</td><td><button class="status-btn danger" onclick="removeMember('${m.id}')">ลบสมาชิก</button></td></tr>`;}).join('')}</tbody></table>`:(pendingMembers.length?`<table class="member-table"><thead><tr><th>บัญชีของคุณ</th><th>ดำเนินการ</th></tr></thead><tbody>${pendingMembers.map(m=>`<tr><td>${escapeHtml(m.name)}</td><td><button class="status-btn" ${ev.open?'':'disabled'} onclick="setAttendance('${escapeHtml(ev.event_id)}','${m.id}','มา')">ลงชื่อ</button></td></tr>`).join('')}</tbody></table>`:(self?'<div class="empty-small">คุณลงชื่อกิจกรรมนี้แล้ว</div>':'<div class="empty-small">บัญชีนี้ยังไม่ได้ผูกกับสมาชิก</div>'));
     return `<div class="event-check-card ready"><div class="event-check-head"><h3>● ${escapeHtml(ev.name)} · รอบ ${ev.round}</h3><span class="muted">เริ่ม ${escapeHtml(ev.time)} น. · เช็คแล้ว ${marked}/${members.length}</span></div><p class="muted">${stateText}</p>${evidence}${memberRows}</div>`;
   }).join('');
@@ -187,6 +234,8 @@ function render(data){
     events:(data.categories||[]).flatMap(c=>(c.events||[]).map(e=>`${c.name}|${e.timestamp}`)),visible:(data.categories||[]).flatMap(c=>(c.events||[]).filter(e=>data.now_timestamp>=e.timestamp&&data.now_timestamp<=e.timestamp+600).map(e=>`${c.name}|${e.timestamp}`))});
   if(checkinSignature!==lastCheckinSignature){lastCheckinSignature=checkinSignature;renderCheckin(data);}
   document.body.classList.toggle('admin-on',Boolean(data.admin));
+  if(data.admin&&!discordSettingsLoaded)loadDiscordNotifySettings();
+  if(!data.admin)discordSettingsLoaded=false;
   document.getElementById('adminStatus').textContent=data.admin?'เข้าสู่ระบบแอดมินแล้ว · แก้ไขข้อมูลได้':'โหมดสมาชิก · ดูข้อมูลและเช็คชื่อได้';
   document.getElementById('adminLogin').style.display=data.admin?'none':'inline-flex';
   document.getElementById('adminLogout').style.display=data.admin?'inline-flex':'none';
@@ -259,6 +308,29 @@ document.getElementById('adminLogin').addEventListener('click',async()=>{
 });
 document.getElementById('adminLogout').addEventListener('click',async()=>{await apiRequest('/api/admin/logout','POST',{});await refresh();});
 let modulesInFlight=false;
+let discordSettingsLoaded=false;
+async function loadDiscordNotifySettings(){
+  if(!latestData?.admin)return;
+  try{
+    const res=await fetch('/api/admin/discord-settings');
+    if(!res.ok)throw new Error(await res.text());
+    const data=await res.json();
+    document.getElementById('notify-channel-id').value=data.notification_channel_id||'';
+    document.getElementById('notify-role-id').value=data.mention_role_id||'';
+    discordSettingsLoaded=true;
+  }catch(e){console.warn('Discord settings unavailable',e);}
+}
+async function saveDiscordNotifySettings(){
+  if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
+  const notification_channel_id=document.getElementById('notify-channel-id').value.trim();
+  const mention_role_id=document.getElementById('notify-role-id').value.trim();
+  try{
+    const res=await fetch('/api/admin/discord-settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notification_channel_id,mention_role_id})});
+    if(!res.ok)throw new Error(await res.text());
+    document.getElementById('notify-settings-status').textContent='บันทึกแล้ว';
+    alert('บันทึกการแจ้งเตือน Discord แล้ว');
+  }catch(e){alert(e.message);}
+}
 async function loadAllModules(){
   if(modulesInFlight)return;
   modulesInFlight=true;
@@ -278,7 +350,7 @@ function renderModuleRecords(module){
   host.innerHTML=records.length?records.map(r=>`<article class="record-card"><h3>${escapeHtml(r.title)}</h3><div class="muted">${escapeHtml(r.date||'ไม่ระบุวันที่')} · ${escapeHtml(r.status||'')}</div>${r.amount?`<p>จำนวน / มูลค่า: ${escapeHtml(r.amount)}</p>`:''}<p>${escapeHtml(r.details||'')}</p>${r.image_url?`<a href="${escapeHtml(r.image_url)}" target="_blank" rel="noopener"><img src="${escapeHtml(r.image_url)}" alt="รูปประกอบ ${escapeHtml(r.title)}"></a>`:''}${latestData?.admin?`<div class="record-actions"><button class="status-btn" onclick="editModuleRecord('${module}','${r.id}')">แก้ไข</button><button class="status-btn danger" onclick="deleteModuleRecord('${module}','${r.id}')">ลบ</button></div>`:''}</article>`).join(''):'<div class="empty-small">ยังไม่มีข้อมูลในหมวดนี้</div>';
 }
 async function uploadSelectedImage(inputId){
-  const file=document.getElementById(inputId)?.files?.[0];if(!file)return '';
+  const file=document.getElementById(inputId)?.files?.[0];if(!file)throw new Error('กรุณาแนบรูปภาพทุกครั้ง (เลือกไฟล์หรือกด Ctrl+V เพื่อวางรูป)');
   if(file.size>5*1024*1024)throw new Error('รูปภาพต้องมีขนาดไม่เกิน 5MB');
   const form=new FormData();form.append('image',file);
   const res=await fetch('/api/upload',{method:'POST',body:form});
@@ -334,26 +406,26 @@ async function loadStructured(){
 function renderStructured(){
  const members=latestData?.members||[],events=eventOptions();
  fillSelect('lu-event',events,'เลือกกิจกรรม');fillSelect('pay-event',events,'ไม่ผูกกับกิจกรรม');
- fillSelect('leave-member',members.map(m=>({value:m.id,label:m.name})),'เลือกสมาชิก');fillSelect('pay-member',members.map(m=>({value:m.id,label:m.name})),'เลือกสมาชิก');
+ 
  fillSelect('pay-room',structured.rooms.map(r=>({value:r.id,label:`${r.title} · ${r.type}`})),'เลือกห้องรายการ');
- const memberBox=document.getElementById('lu-members');if(memberBox){const q=(document.getElementById('lu-search')?.value||'').toLowerCase();const selectedHouse=String(document.getElementById('lu-house')?.value||'1');const occupied=new Set(structured.lineups.filter(x=>String(x.house||'')!==selectedHouse).flatMap(x=>x.member_ids||[]));memberBox.innerHTML=members.filter(m=>m.name.toLowerCase().includes(q)).map(m=>`<label class="member-pick"><input type="checkbox" data-house-member="${m.id}" ${lineupSelection[m.id]?'checked':''} ${occupied.has(m.id)?'disabled':''}><span>${escapeHtml(m.name)}${occupied.has(m.id)?' · อยู่บ้านอื่นแล้ว':''}</span></label>`).join('')||'<div class="empty-small">ยังไม่มีสมาชิก</div>';memberBox.querySelectorAll('[data-house-member]').forEach(el=>el.addEventListener('change',()=>{const id=el.dataset.houseMember;if(el.checked&&Object.values(lineupSelection).filter(Boolean).length>=5){el.checked=false;alert('บ้านหนึ่งมีสมาชิกได้สูงสุด 5 คน');return;}if(el.checked)lineupSelection[id]='สมาชิก';else delete lineupSelection[id];renderLineupSelection();}));}
+ const memberBox=document.getElementById('lu-members');if(memberBox){const q=(document.getElementById('lu-search')?.value||'').toLowerCase();const editingRow=structured.lineups.find(x=>String(x.id)===String(editingLineupId));const assigned=new Set(structured.lineups.flatMap(x=>(x.member_ids||[]).map(id=>String(id))));const editingMembers=new Set((editingRow?.member_ids||[]).map(id=>String(id)));const availableMembers=members.filter(m=>!assigned.has(String(m.id))||editingMembers.has(String(m.id)));memberBox.innerHTML=availableMembers.filter(m=>String(m.name||'').toLowerCase().includes(q)).map(m=>{const id=String(m.id);return `<label class="member-pick"><input type="checkbox" data-house-member="${id}" ${lineupSelection[id]?'checked':''}><span>${escapeHtml(m.name)}</span></label>`;}).join('')||'<div class="empty-small">ไม่มีสมาชิกว่างให้เลือก (สมาชิกที่มีบ้านแล้วจะถูกซ่อน)</div>';memberBox.querySelectorAll('[data-house-member]').forEach(el=>el.addEventListener('change',()=>{const id=String(el.dataset.houseMember);if(el.checked&&Object.values(lineupSelection).filter(Boolean).length>=5){el.checked=false;alert('บ้านหนึ่งมีสมาชิกได้สูงสุด 5 คน');return;}if(el.checked)lineupSelection[id]='สมาชิก';else delete lineupSelection[id];renderLineupSelection();}));}
  renderLineupSelection();
- const ll=document.getElementById('lineupList');if(ll){ll.innerHTML=Array.from({length:6},(_,i)=>{const house=String(i+1);const l=structured.lineups.find(x=>String(x.house||'')===house);const ids=l?(l.member_ids||[]):[];return `<section class="house-card"><h3><span>บ้าน ${house}${l?.title?' · '+escapeHtml(l.title):''}</span><span class="status-chip">${ids.length}/5 คน</span></h3><div class="house-members">${ids.length?ids.map((id,j)=>`<div class="house-member">${j+1}. ${escapeHtml(members.find(m=>m.id===id)?.name||'สมาชิกที่ถูกลบ')}</div>`).join(''):'<div class="muted">ยังไม่มีสมาชิกในบ้านนี้</div>'}</div>${l?.image_url?`<img src="${escapeHtml(l.image_url)}" alt="ภาพบ้าน ${house}" style="max-width:180px;max-height:130px;object-fit:contain;margin-top:10px">`:''}${latestData?.admin&&l?`<div class="inline-actions"><button class="status-btn" onclick="editLineup('${l.id}')">แก้ไขบ้าน</button><button class="status-btn danger" onclick="deleteStructured('lineups','${l.id}')">ลบข้อมูลบ้าน</button></div>`:''}</section>`;}).join('');}
+ const ll=document.getElementById('lineupList');if(ll){ll.innerHTML=Array.from({length:6},(_,i)=>{const house=String(i+1);const l=structured.lineups.find(x=>String(x.house||'')===house);const ids=l?(l.member_ids||[]):[];return `<section class="house-card"><h3><span>บ้าน ${house}${l?.title?' · '+escapeHtml(l.title):''}</span><span class="status-chip">${ids.length}/5 คน</span></h3><div class="house-members">${ids.length?ids.map((id,j)=>`<div class="house-member">${j+1}. ${escapeHtml(members.find(m=>String(m.id)===String(id))?.name||'สมาชิกที่ถูกลบ')}</div>`).join(''):'<div class="muted">ยังไม่มีสมาชิกในบ้านนี้</div>'}</div>${l?.image_url?`<img src="${escapeHtml(l.image_url)}" alt="ภาพบ้าน ${house}" style="max-width:180px;max-height:130px;object-fit:contain;margin-top:10px">`:''}${latestData?.admin&&l?`<div class="inline-actions"><button class="status-btn" onclick="editLineup('${l.id}')">แก้ไขบ้าน</button><button class="status-btn danger" onclick="deleteStructured('lineups','${l.id}')">ลบข้อมูลบ้าน</button></div>`:''}</section>`;}).join('');}
  const lv=document.getElementById('leaveList');if(lv)lv.innerHTML=structured.leaves.slice().reverse().map(l=>`<article class="structured-card"><h3>${escapeHtml(l.member_name)}</h3><span class="status-chip ${l.status==='อนุมัติ'?'good':'wait'}">${escapeHtml(l.status)}</span><p>${escapeHtml(l.start_date||'')} – ${escapeHtml(l.end_date||'')}</p><p>${escapeHtml(l.reason||'')}</p>${latestData?.admin?`<div class="inline-actions"><button class="status-btn" onclick="setStructuredStatus('leaves','${l.id}','อนุมัติ')">อนุมัติ</button><button class="status-btn danger" onclick="setStructuredStatus('leaves','${l.id}','ไม่อนุมัติ')">ไม่อนุมัติ</button><button class="status-btn" onclick="deleteStructured('leaves','${l.id}')">ลบ</button></div>`:''}</article>`).join('')||'<div class="empty-small">ยังไม่มีรายการแจ้งลา</div>';
  const pl=document.getElementById('paymentList');if(pl)pl.innerHTML=structured.rooms.map(r=>{const subs=structured.submissions.filter(x=>x.room_id===r.id);return `<article class="structured-card"><h3>${escapeHtml(r.title)}</h3><span class="status-chip">${escapeHtml(r.type)}</span><p>ยอด / รายการ: ${escapeHtml(r.amount||'—')} · กำหนดส่ง: ${escapeHtml(r.due_date||'—')}</p><p>${escapeHtml(r.details||'')}</p><p>ส่งแล้ว ${subs.length} รายการ</p>${subs.map(x=>`<div class="record-card"><b>${escapeHtml(x.member_name)}</b> · ${escapeHtml(x.amount)} <span class="status-chip ${x.status==='รับแล้ว'?'good':'wait'}">${escapeHtml(x.status)}</span>${x.image_url?`<a href="${escapeHtml(x.image_url)}" target="_blank"><img src="${escapeHtml(x.image_url)}"></a>`:''}${latestData?.admin?`<div class="inline-actions"><button class="status-btn" onclick="setStructuredStatus('payment-submissions','${x.id}','รับแล้ว')">รับแล้ว</button><button class="status-btn danger" onclick="setStructuredStatus('payment-submissions','${x.id}','ปฏิเสธ')">ปฏิเสธ</button></div>`:''}</div>`).join('')}${latestData?.admin?`<div class="inline-actions"><button class="status-btn" onclick="editPaymentRoom('${r.id}')">แก้ไขห้อง</button><button class="status-btn danger" onclick="deleteStructured('payment-rooms','${r.id}')">ลบห้อง</button></div>`:''}</article>`}).join('')||'<div class="empty-small">ยังไม่มีห้องส่งเงิน / ของ</div>';
- const wl=document.getElementById('warehouseList');if(wl)wl.innerHTML=structured.items.map(i=>`<article class="structured-card"><h3>${escapeHtml(i.title)}</h3><div class="muted">${escapeHtml(i.category||'ไม่ระบุหมวด')}</div><div class="stock-number">${Number(i.quantity)||0} <small>${escapeHtml(i.unit||'ชิ้น')}</small></div><p>${escapeHtml(i.details||'')}</p>${i.image_url?`<img src="${escapeHtml(i.image_url)}">`:''}<div class="inline-actions"><select class="field" id="wh-member-${i.id}" aria-label="เลือกสมาชิก">${members.map(m=>`<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')}</select><input class="field" id="wh-move-${i.id}" type="number" min="1" value="1" style="width:80px;min-width:70px"><button class="status-btn" onclick="moveStock('${i.id}','เข้า')" ${members.length?'':'disabled'}>รับของเข้าคลัง</button><button class="status-btn danger" onclick="moveStock('${i.id}','ออก')" ${members.length?'':'disabled'}>เบิกของ</button>${latestData?.admin?`<button class="status-btn" onclick="editWarehouseItem('${i.id}')">แก้ไข</button><button class="status-btn" onclick="deleteStructured('warehouse-items','${i.id}')">ลบ</button>`:''}</div></article>`).join('')||'<div class="empty-small">คลังยังไม่มีสิ่งของ</div>';
+ const wl=document.getElementById('warehouseList');if(wl)wl.innerHTML=structured.items.map(i=>`<article class="structured-card"><h3>${escapeHtml(i.title)}</h3><div class="muted">${escapeHtml(i.category||'ไม่ระบุหมวด')}</div><div class="stock-number">${Number(i.quantity)||0} <small>${escapeHtml(i.unit||'ชิ้น')}</small></div><p>${escapeHtml(i.details||'')}</p>${i.image_url?`<img src="${escapeHtml(i.image_url)}">`:''}<div class="inline-actions"><span class="muted">ผู้ทำรายการ: บัญชี Discord ที่เข้าสู่ระบบ</span><input class="field" id="wh-move-${i.id}" type="number" min="1" value="1" style="width:80px;min-width:70px"><button class="status-btn" onclick="moveStock('${i.id}','เข้า')" >รับของเข้าคลัง</button><button class="status-btn danger" onclick="moveStock('${i.id}','ออก')" >เบิกของ</button>${latestData?.admin?`<button class="status-btn" onclick="editWarehouseItem('${i.id}')">แก้ไข</button><button class="status-btn" onclick="deleteStructured('warehouse-items','${i.id}')">ลบ</button>`:''}</div></article>`).join('')||'<div class="empty-small">คลังยังไม่มีสิ่งของ</div>';
  const wh=document.getElementById('warehouseHistory');if(wh)wh.innerHTML=structured.moves.slice().reverse().slice(0,30).map(m=>`<article class="record-card"><b>${escapeHtml(m.item_title)}</b> · ${m.direction==='เข้า'?'รับของเข้าคลัง':'เบิกของ'} ${m.quantity} · ${escapeHtml(m.member_name||'ไม่ระบุสมาชิก')}<div class="muted">${escapeHtml(m.created_at||'')} · ${escapeHtml(m.note||'')}</div></article>`).join('')||'<div class="empty-small">ยังไม่มีประวัติ</div>';
 }
-function renderLineupSelection(){const el=document.getElementById('lu-selection');if(!el)return;const ids=Object.keys(lineupSelection).filter(id=>lineupSelection[id]);const members=latestData?.members||[];el.innerHTML=`เลือกแล้ว ${ids.length}/5 คน`+(ids.length?'<br>'+ids.map(id=>escapeHtml(members.find(m=>m.id===id)?.name||'สมาชิก')).join('<br>'):'');}
-async function saveLineup(){if(!latestData?.admin){alert('เฉพาะแอดมิน');return;}try{const house=String(document.getElementById('lu-house').value);const member_ids=Object.keys(lineupSelection).filter(id=>lineupSelection[id]);if(member_ids.length>5)throw new Error('บ้านหนึ่งมีสมาชิกได้สูงสุด 5 คน');const image=await uploadSelectedImage('lu-image');const old=structured.lineups.find(x=>x.id===editingLineupId)||structured.lineups.find(x=>String(x.house||'')===house);const payload={house,member_ids,title:document.getElementById('lu-title').value,image_url:image||old?.image_url||''};if(old)payload.id=old.id;await structuredRequest('lineups',old?'PATCH':'POST',payload);lineupSelection={};lineupPositions={};editingLineupId='';document.getElementById('lu-title').value='';document.getElementById('lu-image').value='';await loadStructured();alert('บันทึกข้อมูลบ้านแล้ว');}catch(e){alert(e.message);}}
+function renderLineupSelection(){const el=document.getElementById('lu-selection');if(!el)return;const ids=Object.keys(lineupSelection).filter(id=>lineupSelection[id]);const members=latestData?.members||[];el.innerHTML=`เลือกแล้ว ${ids.length}/5 คน`+(ids.length?'<br>'+ids.map(id=>escapeHtml(members.find(m=>String(m.id)===String(id))?.name||'สมาชิก')).join('<br>'):'');}
+async function saveLineup(){if(!latestData?.admin){alert('เฉพาะแอดมิน');return;}try{const house=String(document.getElementById('lu-house').value);const member_ids=Object.keys(lineupSelection).filter(id=>lineupSelection[id]);if(member_ids.length>5)throw new Error('บ้านหนึ่งมีสมาชิกได้สูงสุด 5 คน');const old=structured.lineups.find(x=>x.id===editingLineupId)||structured.lineups.find(x=>String(x.house||'')===house);const payload={house,member_ids,title:document.getElementById('lu-title').value,image_url:old?.image_url||''};if(old)payload.id=old.id;await structuredRequest('lineups',old?'PATCH':'POST',payload);lineupSelection={};lineupPositions={};editingLineupId='';document.getElementById('lu-title').value='';await loadStructured();alert('บันทึกข้อมูลบ้านแล้ว');}catch(e){alert(e.message);}}
 function editLineup(id){const l=structured.lineups.find(x=>x.id===id);if(!l)return;editingLineupId=id;lineupSelection={};(l.member_ids||[]).forEach(id=>lineupSelection[id]='สมาชิก');document.getElementById('lu-house').value=String(l.house||1);document.getElementById('lu-title').value=l.title||'';renderStructured();document.getElementById('lineupAdmin').scrollIntoView({behavior:'smooth'});}
-async function submitLeave(){try{await structuredRequest('leaves','POST',{member_id:document.getElementById('leave-member').value,start_date:document.getElementById('leave-start').value,end_date:document.getElementById('leave-end').value,reason:document.getElementById('leave-reason').value});document.getElementById('leave-reason').value='';await loadStructured();alert('ส่งคำขอลาแล้ว');}catch(e){alert(e.message);}}
+async function submitLeave(){try{await structuredRequest('leaves','POST',{start_date:document.getElementById('leave-start').value,end_date:document.getElementById('leave-end').value,reason:document.getElementById('leave-reason').value});document.getElementById('leave-reason').value='';await loadStructured();alert('ส่งคำขอลาแล้ว');}catch(e){alert(e.message);}}
 async function createPaymentRoom(){if(!latestData?.admin){alert('เฉพาะแอดมิน');return;}try{const payload={title:document.getElementById('pay-title').value,type:document.getElementById('pay-type').value,amount:document.getElementById('pay-amount').value,due_date:document.getElementById('pay-due').value,event_id:document.getElementById('pay-event').value,details:document.getElementById('pay-details').value};if(editingRoomId)payload.id=editingRoomId;await structuredRequest('payment-rooms',editingRoomId?'PATCH':'POST',payload);editingRoomId='';await loadStructured();alert('บันทึกห้องแล้ว');}catch(e){alert(e.message);}}
 function editPaymentRoom(id){const r=structured.rooms.find(x=>x.id===id);if(!r)return;editingRoomId=id;document.getElementById('pay-title').value=r.title||'';document.getElementById('pay-type').value=r.type||'ส่งเงิน';document.getElementById('pay-amount').value=r.amount||'';document.getElementById('pay-due').value=r.due_date||'';document.getElementById('pay-event').value=r.event_id||'';document.getElementById('pay-details').value=r.details||'';document.getElementById('paymentAdmin').scrollIntoView({behavior:'smooth'});}
-async function submitPayment(){try{const image_url=await uploadSelectedImage('pay-proof');await structuredRequest('payment-submissions','POST',{member_id:document.getElementById('pay-member').value,room_id:document.getElementById('pay-room').value,amount:document.getElementById('pay-submit-amount').value,note:document.getElementById('pay-note').value,image_url});await loadStructured();alert('ส่งหลักฐานแล้ว');}catch(e){alert(e.message);}}
+async function submitPayment(){try{const image_url=await uploadSelectedImage('pay-proof');await structuredRequest('payment-submissions','POST',{room_id:document.getElementById('pay-room').value,amount:document.getElementById('pay-submit-amount').value,note:document.getElementById('pay-note').value,image_url});await loadStructured();alert('ส่งหลักฐานแล้ว');}catch(e){alert(e.message);}}
 async function createWarehouseItem(){if(!latestData?.admin){alert('เฉพาะแอดมิน');return;}try{const image_url=await uploadSelectedImage('wh-image');const payload={title:document.getElementById('wh-title').value,category:document.getElementById('wh-category').value,quantity:document.getElementById('wh-qty').value,unit:document.getElementById('wh-unit').value,details:document.getElementById('wh-details').value,image_url};if(editingWarehouseId)payload.id=editingWarehouseId;await structuredRequest('warehouse-items',editingWarehouseId?'PATCH':'POST',payload);editingWarehouseId='';await loadStructured();alert('บันทึกคลังแล้ว');}catch(e){alert(e.message);}}
 function editWarehouseItem(id){const r=structured.items.find(x=>x.id===id);if(!r)return;editingWarehouseId=id;document.getElementById('wh-title').value=r.title||'';document.getElementById('wh-category').value=r.category||'';document.getElementById('wh-qty').value=r.quantity||0;document.getElementById('wh-unit').value=r.unit||'';document.getElementById('wh-details').value=r.details||'';document.getElementById('warehouseAdmin').scrollIntoView({behavior:'smooth'});}
-async function moveStock(item_id,direction){try{const member_id=document.getElementById('wh-member-'+item_id).value;await apiRequest('/api/warehouse/move','POST',{item_id,member_id,direction,quantity:document.getElementById('wh-move-'+item_id).value});await loadStructured();await refresh();alert(direction==='เข้า'?'รับของเข้าคลังเรียบร้อย':'เบิกของเรียบร้อย');}catch(e){alert(e.message);}}
+async function moveStock(item_id,direction){try{await apiRequest('/api/warehouse/move','POST',{item_id,direction,quantity:document.getElementById('wh-move-'+item_id).value});await loadStructured();await refresh();alert(direction==='เข้า'?'รับของเข้าคลังเรียบร้อย':'เบิกของเรียบร้อย');}catch(e){alert(e.message);}}
 async function setStructuredStatus(kind,id,status){try{await structuredRequest(kind,'PATCH',{id,status});await loadStructured();}catch(e){alert(e.message);}}
 async function deleteStructured(kind,id){if(!latestData?.admin||!confirm('ยืนยันลบรายการนี้?'))return;try{await structuredRequest(kind,'DELETE',{id});await loadStructured();}catch(e){alert(e.message);}}
 document.getElementById('lu-search')?.addEventListener('input',()=>renderStructured());
@@ -367,16 +439,28 @@ function openEventCheckin(category,round){
 function renderReports(data){
   const host=document.getElementById('reportSummary');if(!host)return;
   const attendance=data.attendance||{};let present=0,leave=0,absent=0,total=0;
-  for(const event of Object.values(attendance))for(const rec of Object.values(event)){total++;if(rec.status==='มา')present++;else if(rec.status==='ลา')leave++;else if(rec.status==='ขาด')absent++;}
+  const weeks={};
+  const isoWeek=(date)=>{const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const yearStart=new Date(Date.UTC(d.getUTCFullYear(),0,1));const week=Math.ceil((((d-yearStart)/86400000)+1)/7);return `${d.getUTCFullYear()}-W${String(week).padStart(2,'0')}`;};
+  for(const [eventId,records] of Object.entries(attendance)){
+    const ts=Number(eventId.split('|').pop());const date=new Date(ts*1000);const week=Number.isFinite(ts)?isoWeek(date):'ไม่ระบุสัปดาห์';
+    weeks[week]??={};
+    for(const [memberId,rec] of Object.entries(records)){total++;if(rec.status==='มา')present++;else if(rec.status==='ลา')leave++;else if(rec.status==='ขาด')absent++;weeks[week][memberId]={name:rec.member_name||memberId,status:rec.status||'—'};}
+  }
   host.innerHTML=[['สมาชิก',String((data.members||[]).length)],['บันทึกเช็คชื่อ',String(total)],['มา',String(present)],['ลา',String(leave)],['ขาด',String(absent)]].map(([k,v])=>`<div class="record-card"><div class="muted">${k}</div><div class="countdown">${v}</div></div>`).join('');
+  const weekly=document.getElementById('weeklyAttendance');if(!weekly)return;
+  const memberRows=(data.members||[]).map(m=>m);
+  const keys=Object.keys(weeks).sort().reverse();
+  weekly.innerHTML=keys.map(week=>{const rows=memberRows.map(m=>{const r=weeks[week][m.id];return `<tr><td>${escapeHtml(m.name)}</td><td>${r?escapeHtml(r.status):'ไม่มีข้อมูล'}</td></tr>`;}).join('');return `<section class="structured-card"><h3>${escapeHtml(week)}</h3><table class="member-table"><thead><tr><th>สมาชิก</th><th>สถานะ</th></tr></thead><tbody>${rows||'<tr><td colspan="2">ไม่มีข้อมูล</td></tr>'}</tbody></table></section>`;}).join('')||'<div class="empty-small">ยังไม่มีข้อมูลเช็คชื่อรายสัปดาห์</div>';
 }
+
 function exportReportCsv(){
+  if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
   const rows=[['กิจกรรม','สมาชิก','สถานะ','เวลาอัปเดต','รูปหลักฐาน']];
   for(const [eventId,records] of Object.entries(latestData?.attendance||{}))for(const rec of Object.values(records))rows.push([eventId,rec.member_name,rec.status,rec.updated_at,rec.photo_url||'']);
   const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='unknown-attendance.csv';a.click();URL.revokeObjectURL(a.href);
 }
-document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.page-panel').forEach(panel=>panel.classList.toggle('active',panel.id===`page-${btn.dataset.page}`));}));
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.page==='reports'&&!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.page-panel').forEach(panel=>panel.classList.toggle('active',panel.id===`page-${btn.dataset.page}`));}));
 // Discord login is required before the dashboard initializes.
 let authInitialized=false;
 async function initDiscordAuth(){
@@ -384,13 +468,11 @@ async function initDiscordAuth(){
   try{
     const res=await fetch('/api/auth/me',{cache:'no-store'});const auth=await res.json();
     if(!auth.authenticated){gate.style.display='flex';document.getElementById('gateTitle').textContent='เข้าสู่ระบบก่อนใช้งาน';document.getElementById('gateMessage').textContent='กรุณาเข้าสู่ระบบด้วยบัญชี Discord ก่อน จึงจะใช้งานเว็บไซต์ UNKNOWN ได้';document.getElementById('gateLoginButton').style.display='block';document.getElementById('gateBinding').style.display='none';return;}
-    if(auth.needs_binding && auth.admin){gate.style.display='none';if(!authInitialized){authInitialized=true;await refresh();loadStructured();loadAllModules();setInterval(refresh,2000);setInterval(loadStructured,3000);setInterval(loadAllModules,4000);setInterval(tick,1000);tick();}return;}
     if(auth.needs_binding){
-      gate.style.display='flex';document.getElementById('gateTitle').textContent='ผูกบัญชีสมาชิก';document.getElementById('gateMessage').textContent=`เข้าสู่ระบบเป็น ${auth.discord.username} แล้ว กรุณาเลือกชื่อสมาชิกของตัวเอง (เลือกได้ครั้งเดียว)`;document.getElementById('gateLoginButton').style.display='none';document.getElementById('gateBinding').style.display='block';
-      const membersRes=await fetch('/api/members',{cache:'no-store'});const membersData=await membersRes.json();const select=document.getElementById('gateMember');
-      select.innerHTML='<option value="">เลือกชื่อสมาชิกของคุณ</option>'+(membersData.members||[]).filter(m=>!m.discord_bound).map(m=>`<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
-      if(!select.options.length||select.options.length===1)error.textContent='ไม่มีชื่อสมาชิกที่ว่าง กรุณาติดต่อแอดมินให้เพิ่มชื่อ';
-      document.getElementById('gateBindButton').onclick=async()=>{const member_id=select.value;if(!member_id){error.textContent='กรุณาเลือกชื่อสมาชิก';return;}try{const r=await fetch('/api/member/bind',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({member_id})});if(!r.ok)throw new Error(await r.text());gate.style.display='none';authInitialized=false;await initDiscordAuth();}catch(e){error.textContent=e.message;}};
+      gate.style.display='flex';document.getElementById('gateTitle').textContent='ลงทะเบียนชื่อสมาชิก';document.getElementById('gateMessage').textContent=`เข้าสู่ระบบเป็น ${auth.discord.username} แล้ว กรุณากรอกชื่อตัวเองก่อนเข้าใช้งาน (จำเป็น)`;document.getElementById('gateLoginButton').style.display='none';document.getElementById('gateBinding').style.display='block';
+      const nameInput=document.getElementById('gateMemberName');
+      document.getElementById('gateBindButton').onclick=async()=>{const name=nameInput.value.trim();if(!name){error.textContent='กรุณากรอกชื่อตัวเองก่อนเข้าใช้งาน';nameInput.focus();return;}if(name.length>60){error.textContent='ชื่อต้องมีความยาวไม่เกิน 60 ตัวอักษร';return;}try{const r=await fetch('/api/member/bind',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});if(!r.ok)throw new Error(await r.text());gate.style.display='none';authInitialized=false;await initDiscordAuth();}catch(e){error.textContent=e.message;}};
+      nameInput.onkeydown=(event)=>{if(event.key==='Enter')document.getElementById('gateBindButton').click();};
       document.getElementById('gateAdminLogin').onclick=async()=>{try{const password=document.getElementById('gateAdminPassword').value;const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});if(!r.ok)throw new Error(await r.text());error.textContent='';authInitialized=false;await initDiscordAuth();}catch(e){error.textContent=e.message;}};
       return;
     }
@@ -399,6 +481,18 @@ async function initDiscordAuth(){
   }catch(e){gate.style.display='flex';error.textContent='เชื่อมต่อระบบยืนยันตัวตนไม่ได้ กรุณาลองใหม่';}
 }
 async function discordLogout(){try{await fetch('/auth/discord/logout',{method:'POST'});}finally{location.reload();}}
+async function resetWholeSystem(){
+  if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
+  const warning='การรีเซ็ตจะลบสมาชิก การผูกบัญชี ประวัติเช็คชื่อ ตารางกิจกรรม รายการทุกโมดูล คลัง และรูปภาพที่อัปโหลดทั้งหมด โดยไม่สามารถกู้คืนได้\n\nพิมพ์ RESET ALL เพื่อยืนยัน';
+  const answer=prompt(warning);
+  if(answer===null)return;
+  if(answer.trim()!=='RESET ALL'){alert('ยกเลิกการรีเซ็ต: คำยืนยันไม่ถูกต้อง');return;}
+  try{
+    const result=await apiRequest('/api/admin/system-reset','POST',{confirmation:'RESET ALL'});
+    alert(result.message||'รีเซ็ตระบบเรียบร้อยแล้ว');
+    location.reload();
+  }catch(e){alert(e.message);}
+}
 async function manageBindings(){if(!latestData?.admin)return;try{const r=await apiRequest('/api/admin/member-bindings');const rows=r.bindings||[];if(!rows.length){alert('ยังไม่มีบัญชีที่ผูกไว้');return;}const list=rows.map((x,i)=>`${i+1}. ${x.member_name} · Discord ID ${x.discord_id}`).join('\n');const answer=prompt('บัญชีที่ผูกอยู่ (กรอกเลขรายการเพื่อยกเลิกการผูก):\n'+list);if(answer===null)return;const row=rows[Number(answer)-1];if(!row)throw new Error('เลขรายการไม่ถูกต้อง');if(!confirm(`ยืนยันยกเลิกการผูก ${row.member_name} ?`))return;await apiRequest('/api/admin/member-bindings','DELETE',{discord_id:row.discord_id});alert('ยกเลิกการผูกแล้ว สมาชิกต้องผูกบัญชีใหม่');}catch(e){alert(e.message);}}
 // Live sync starts only after Discord authentication and member binding.
 initDiscordAuth();
