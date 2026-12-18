@@ -564,6 +564,24 @@ async def members_api(request):
         save_state()
         return web.json_response({"ok": True, "member": member}, status=201)
     member_id = payload.get("id")
+    if request.method == "PATCH":
+        member = next((m for m in state.get("members", []) if m.get("id") == member_id), None)
+        name = str(payload.get("name", "")).strip()
+        if not member:
+            raise web.HTTPNotFound(text="ไม่พบสมาชิก")
+        if not name or len(name) > 60:
+            raise web.HTTPBadRequest(text="กรุณาระบุชื่อสมาชิก 1-60 ตัวอักษร")
+        if any(m.get("id") != member_id and str(m.get("name", "")).casefold() == name.casefold() for m in state.get("members", [])):
+            raise web.HTTPConflict(text="มีสมาชิกชื่อนี้แล้ว")
+        member["name"] = name
+        # Keep historical records consistent with the admin's corrected member name.
+        for records in state.setdefault("attendance", {}).values():
+            if member_id in records: records[member_id]["member_name"] = name
+        for key in ("leave_requests", "payment_submissions", "warehouse_moves"):
+            for row in state.setdefault(key, []):
+                if row.get("member_id") == member_id: row["member_name"] = name
+        save_state()
+        return web.json_response({"ok": True, "member": member})
     before = len(state["members"])
     state["members"] = [m for m in state["members"] if m.get("id") != member_id]
     state["member_bindings"] = {did: mid for did, mid in state.setdefault("member_bindings", {}).items() if mid != member_id}
@@ -817,7 +835,7 @@ async def warehouse_move_api(request):
     member_id = linked_member_id(user["id"]) if user else None
     member = next((m for m in state.get("members", []) if m.get("id") == member_id), None)
     if not item or not member or qty <= 0 or direction not in ("เข้า", "ออก"):
-        raise web.HTTPBadRequest(text="กรุณาเลือกสมาชิก รายการ ประเภท และจำนวนให้ถูกต้อง")
+        raise web.HTTPBadRequest(text="บัญชี Discord หรือข้อมูลรายการ/ประเภท/จำนวนไม่ถูกต้อง")
     if direction == "ออก" and qty > int(item.get("quantity", 0)):
         raise web.HTTPConflict(text="จำนวนคงเหลือไม่เพียงพอ")
     item["quantity"] = int(item.get("quantity", 0)) + (qty if direction == "เข้า" else -qty)
