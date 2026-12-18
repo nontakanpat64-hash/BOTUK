@@ -30,8 +30,23 @@ HOST = "0.0.0.0"
 PORT = int(os.getenv("PORT", "10000"))
 STATE_PATH = os.getenv("STATE_PATH", os.path.join(BASE_DIR, "bot_state.json"))
 UPLOADS_DIR = os.getenv("UPLOADS_DIR", os.path.join(BASE_DIR, "dashboard", "uploads"))
-os.makedirs(os.path.dirname(os.path.abspath(STATE_PATH)), exist_ok=True)
-os.makedirs(UPLOADS_DIR, exist_ok=True)
+
+# Render Free instances do not provide a persistent disk at /var/data.
+# If configured paths are unavailable, fall back to writable temporary storage
+# so the bot can still start. Files in /tmp may be lost after restart/redeploy.
+try:
+    os.makedirs(os.path.dirname(os.path.abspath(STATE_PATH)), exist_ok=True)
+    os.makedirs(UPLOADS_DIR, exist_ok=True)
+except OSError as exc:
+    log.warning(
+        "Configured data path is unavailable (%s). Falling back to /tmp; "
+        "data and uploaded files may be lost when the instance restarts.",
+        exc,
+    )
+    STATE_PATH = "/tmp/bot_state.json"
+    UPLOADS_DIR = "/tmp/unknown-discord-uploads"
+    os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
+    os.makedirs(UPLOADS_DIR, exist_ok=True)
 
 DEFAULT_SCHEDULES = {
     "กล่องพิเศษ": {"first": 67, "interval": 67},

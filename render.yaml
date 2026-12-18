@@ -2,14 +2,10 @@ services:
   - type: web
     name: unknown-discord-lineup
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: python bot.py
     healthCheckPath: /health
-    disk:
-      name: unknown-lineup-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: DISCORD_BOT_TOKEN
         sync: false
@@ -24,8 +20,8 @@ services:
       - key: COOKIE_SECURE
         value: "1"
       - key: STATE_PATH
-        value: /var/data/bot_state.json
+        value: /tmp/bot_state.json
       - key: UPLOADS_DIR
-        value: /var/data/uploads
+        value: /tmp/unknown-discord-uploads
       - key: PYTHON_VERSION
         value: 3.11.11

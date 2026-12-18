@@ -224,3 +224,11 @@ DISCORD LOGIN REQUIRED (NEW)
 5. ให้บอทมีสิทธิ์ View Channel และ Send Messages; เปิด **Mentionable** ให้ Role `@UK` หรือให้บอทมีสิทธิ์ Mention @everyone, @here, and All Roles
 
 ระบบจะไม่ส่งการแจ้งเตือนหากยังไม่ได้ตั้ง Channel ID และ Role ID ที่ถูกต้อง เพื่อป้องกันการส่งผิดห้องหรือส่งข้อความที่ไม่ได้แท็ก Role จริง ทุกข้อความใช้ Role Mention ของ Discord (`<@&ROLE_ID>`) และจำกัด Allowed Mentions ให้แท็กเฉพาะ Role ที่ตั้งไว้
+
+
+## Render Free configuration (December 2026)
+- This free configuration does not attach a Persistent Disk.
+- STATE_PATH uses /tmp/bot_state.json and UPLOADS_DIR uses /tmp/unknown-discord-uploads.
+- The application also falls back to /tmp automatically if a configured data path is not writable.
+- IMPORTANT: Render Free uses ephemeral storage. Schedule state and uploaded files can be lost after restart, redeploy, or instance replacement.
+- Render Free web services can spin down after inactivity. A Discord Gateway bot may disconnect while the service is asleep, so this plan cannot guarantee uninterrupted 24/7 Discord reminders.
