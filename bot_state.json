@@ -32,7 +32,48 @@
       "interval": 71
     }
   },
-  "members": [],
+  "members": [
+    {
+      "id": "2408c699d55f43b5917b4c45e964aea0",
+      "name": "A",
+      "created_at": "2026-12-18T14:46:50.378148+07:00"
+    },
+    {
+      "id": "a590816a8cb44b3eb86e54d1070466d4",
+      "name": "V",
+      "created_at": "2026-12-18T14:46:51.092963+07:00"
+    },
+    {
+      "id": "553c3a2321724041a34213fd12cd86e0",
+      "name": "C",
+      "created_at": "2026-12-18T14:46:52.327206+07:00"
+    },
+    {
+      "id": "d751825403a744b5b62244ec6e313ed0",
+      "name": "D",
+      "created_at": "2026-12-18T14:46:53.065053+07:00"
+    },
+    {
+      "id": "10c65c6adbc24f3fae5170ad57e5fd28",
+      "name": "E",
+      "created_at": "2026-12-18T14:46:53.920002+07:00"
+    },
+    {
+      "id": "1ea67c4860434fa8895c3c62c22f2d25",
+      "name": "F",
+      "created_at": "2026-12-18T14:46:54.888978+07:00"
+    },
+    {
+      "id": "2092a8bc6a4d4b5b8ae192d03ad5505f",
+      "name": "G",
+      "created_at": "2026-12-18T14:46:55.729019+07:00"
+    },
+    {
+      "id": "819ad3ed11af4b79968f6d82e30747fc",
+      "name": "H",
+      "created_at": "2026-12-18T14:46:56.580189+07:00"
+    }
+  ],
   "member_bindings": {},
   "attendance": {
     "กล่องพิเศษ|1796868420": {},
@@ -161,13 +202,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องพิเศษ|1797564840": {
@@ -225,13 +259,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -291,13 +318,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องพิเศษ|1797572880": {
@@ -355,13 +375,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -421,13 +434,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "จุดขายสารสกัด|1797558600": {
@@ -485,13 +491,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -551,13 +550,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "จุดขายสารสกัด|1797565800": {
@@ -615,13 +607,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -681,13 +666,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "จุดขายสารสกัด|1797573000": {
@@ -745,13 +723,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -811,13 +782,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องลูป|1797560400": {
@@ -875,13 +839,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -941,13 +898,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องลูป|1797574800": {
@@ -1005,13 +955,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -1071,13 +1014,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องเทียร์|1797561660": {
@@ -1135,13 +1071,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -1201,13 +1130,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องเทียร์|1797567780": {
@@ -1265,13 +1187,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -1331,13 +1246,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องเทียร์|1797573900": {
@@ -1395,13 +1303,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -1461,13 +1362,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่อง All|1797559800": {
@@ -1525,13 +1419,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -1591,13 +1478,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่อง All|1797568320": {
@@ -1655,13 +1535,6 @@
         "member_name": "H",
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
         "auto": true
       }
     },
@@ -1721,13 +1594,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่อง All|1797576840": {
@@ -1786,13 +1652,6 @@
         "photo_url": "",
         "updated_at": "2026-12-18T14:46:56.583003+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
       }
     },
     "กล่องเทียร์|1797580020": {
@@ -1806,56 +1665,49 @@
         "status": "ขาด",
         "member_name": "V",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "553c3a2321724041a34213fd12cd86e0": {
         "status": "ขาด",
         "member_name": "C",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "d751825403a744b5b62244ec6e313ed0": {
         "status": "ขาด",
         "member_name": "D",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "10c65c6adbc24f3fae5170ad57e5fd28": {
         "status": "ขาด",
         "member_name": "E",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "1ea67c4860434fa8895c3c62c22f2d25": {
         "status": "ขาด",
         "member_name": "F",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "2092a8bc6a4d4b5b8ae192d03ad5505f": {
         "status": "ขาด",
         "member_name": "G",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "819ad3ed11af4b79968f6d82e30747fc": {
         "status": "ขาด",
         "member_name": "H",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       }
     },
@@ -1864,63 +1716,56 @@
         "status": "ขาด",
         "member_name": "A",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "a590816a8cb44b3eb86e54d1070466d4": {
         "status": "ขาด",
         "member_name": "V",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "553c3a2321724041a34213fd12cd86e0": {
         "status": "ขาด",
         "member_name": "C",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "d751825403a744b5b62244ec6e313ed0": {
         "status": "ขาด",
         "member_name": "D",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "10c65c6adbc24f3fae5170ad57e5fd28": {
         "status": "ขาด",
         "member_name": "E",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "1ea67c4860434fa8895c3c62c22f2d25": {
         "status": "ขาด",
         "member_name": "F",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "2092a8bc6a4d4b5b8ae192d03ad5505f": {
         "status": "ขาด",
         "member_name": "G",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "819ad3ed11af4b79968f6d82e30747fc": {
         "status": "ขาด",
         "member_name": "H",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
-        "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       }
     },
@@ -1929,63 +1774,114 @@
         "status": "ขาด",
         "member_name": "A",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "a590816a8cb44b3eb86e54d1070466d4": {
         "status": "ขาด",
         "member_name": "V",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "553c3a2321724041a34213fd12cd86e0": {
         "status": "ขาด",
         "member_name": "C",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "d751825403a744b5b62244ec6e313ed0": {
         "status": "ขาด",
         "member_name": "D",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "10c65c6adbc24f3fae5170ad57e5fd28": {
         "status": "ขาด",
         "member_name": "E",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "1ea67c4860434fa8895c3c62c22f2d25": {
         "status": "ขาด",
         "member_name": "F",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "2092a8bc6a4d4b5b8ae192d03ad5505f": {
         "status": "ขาด",
         "member_name": "G",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "819ad3ed11af4b79968f6d82e30747fc": {
         "status": "ขาด",
         "member_name": "H",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
+        "auto": true
+      }
+    },
+    "กล่องลูป|1797582000": {
+      "2408c699d55f43b5917b4c45e964aea0": {
+        "status": "ขาด",
+        "member_name": "A",
+        "photo_url": "",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
+      "a590816a8cb44b3eb86e54d1070466d4": {
         "status": "ขาด",
-        "member_name": "3",
+        "member_name": "V",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
+        "auto": true
+      },
+      "553c3a2321724041a34213fd12cd86e0": {
+        "status": "ขาด",
+        "member_name": "C",
+        "photo_url": "",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
+        "auto": true
+      },
+      "d751825403a744b5b62244ec6e313ed0": {
+        "status": "ขาด",
+        "member_name": "D",
+        "photo_url": "",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
+        "auto": true
+      },
+      "10c65c6adbc24f3fae5170ad57e5fd28": {
+        "status": "ขาด",
+        "member_name": "E",
+        "photo_url": "",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
+        "auto": true
+      },
+      "1ea67c4860434fa8895c3c62c22f2d25": {
+        "status": "ขาด",
+        "member_name": "F",
+        "photo_url": "",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
+        "auto": true
+      },
+      "2092a8bc6a4d4b5b8ae192d03ad5505f": {
+        "status": "ขาด",
+        "member_name": "G",
+        "photo_url": "",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
+        "auto": true
+      },
+      "819ad3ed11af4b79968f6d82e30747fc": {
+        "status": "ขาด",
+        "member_name": "H",
+        "photo_url": "",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       }
     },
@@ -1994,72 +1890,57 @@
         "status": "ขาด",
         "member_name": "A",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "a590816a8cb44b3eb86e54d1070466d4": {
         "status": "ขาด",
         "member_name": "V",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "553c3a2321724041a34213fd12cd86e0": {
         "status": "ขาด",
         "member_name": "C",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "d751825403a744b5b62244ec6e313ed0": {
         "status": "ขาด",
         "member_name": "D",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "10c65c6adbc24f3fae5170ad57e5fd28": {
         "status": "ขาด",
         "member_name": "E",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "1ea67c4860434fa8895c3c62c22f2d25": {
         "status": "ขาด",
         "member_name": "F",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "2092a8bc6a4d4b5b8ae192d03ad5505f": {
         "status": "ขาด",
         "member_name": "G",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
       },
       "819ad3ed11af4b79968f6d82e30747fc": {
         "status": "ขาด",
         "member_name": "H",
         "photo_url": "",
-        "updated_at": "2026-12-18T15:22:09.774159+07:00",
+        "updated_at": "2026-12-18T15:42:19.570743+07:00",
         "auto": true
-      },
-      "f5ad101e634144fdbcff1a5ab908dd1a": {
-        "status": "ขาด",
-        "member_name": "3",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:23:20.507890+07:00",
-        "auto": true
-      }
-    },
-    "กล่องลูป|1797582000": {
-      "2408c699d55f43b5917b4c45e964aea0": {
-        "status": "มา",
-        "member_name": "A",
-        "photo_url": "",
-        "updated_at": "2026-12-18T15:22:19.782848+07:00"
       }
     }
   },
@@ -2082,9 +1963,8 @@
       "start_date": "2026-12-18",
       "end_date": "2026-12-29",
       "reason": "ป่วย",
-      "status": "อนุมัติ",
-      "created_at": "2026-12-18T14:48:57.738482+07:00",
-      "updated_at": "2026-12-18T15:24:39.884006+07:00"
+      "status": "รอตรวจสอบ",
+      "created_at": "2026-12-18T14:48:57.738482+07:00"
     }
   ],
   "payment_rooms": [
@@ -2132,7 +2012,7 @@
       "details": "",
       "image_url": "/uploads/d28449adf5866eff2e61147f37287058.jpg",
       "created_at": "2026-12-18T14:47:34.192528+07:00",
-      "updated_at": "2026-12-18T15:23:08.272584+07:00"
+      "updated_at": "2026-12-18T14:49:27.659210+07:00"
     },
     {
       "id": "33c07d8dc4cf4cbfb0d83cbb7ae3819f",
@@ -2168,50 +2048,6 @@
       "member_name": "A",
       "note": "",
       "created_at": "2026-12-18T14:49:27.659235+07:00"
-    },
-    {
-      "id": "0ae6bd124a7442369d5b0d8e2ab36396",
-      "item_id": "4d3ad374b78c4c3083100b56c84d9022",
-      "item_title": "ปูน",
-      "direction": "ออก",
-      "quantity": 1,
-      "member_id": "2408c699d55f43b5917b4c45e964aea0",
-      "member_name": "A",
-      "note": "",
-      "created_at": "2026-12-18T15:22:41.109853+07:00"
-    },
-    {
-      "id": "2ef96f94fb0a4291aa5006e2598295c3",
-      "item_id": "4d3ad374b78c4c3083100b56c84d9022",
-      "item_title": "ปูน",
-      "direction": "ออก",
-      "quantity": 1,
-      "member_id": "2408c699d55f43b5917b4c45e964aea0",
-      "member_name": "A",
-      "note": "",
-      "created_at": "2026-12-18T15:22:45.987633+07:00"
-    },
-    {
-      "id": "a23c0f8e439d44a3bd900512262e72db",
-      "item_id": "4d3ad374b78c4c3083100b56c84d9022",
-      "item_title": "ปูน",
-      "direction": "เข้า",
-      "quantity": 1,
-      "member_id": "2408c699d55f43b5917b4c45e964aea0",
-      "member_name": "A",
-      "note": "",
-      "created_at": "2026-12-18T15:22:55.408828+07:00"
-    },
-    {
-      "id": "86d868aff74544f7961a2f537708bea1",
-      "item_id": "4d3ad374b78c4c3083100b56c84d9022",
-      "item_title": "ปูน",
-      "direction": "เข้า",
-      "quantity": 1,
-      "member_id": "2408c699d55f43b5917b4c45e964aea0",
-      "member_name": "A",
-      "note": "",
-      "created_at": "2026-12-18T15:23:08.272608+07:00"
     }
   ]
 }
