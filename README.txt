@@ -207,3 +207,9 @@ DISCORD LOGIN REQUIRED (NEW)
   browser or stored in bot_state.json.
 - Copy .env.example to .env and fill values locally. Never upload .env to GitHub
   or share it. If a Client Secret or Bot Token was shown publicly, regenerate it.
+
+
+## Login name registration and full system reset (2026-12-18)
+- After Discord OAuth login, every member must enter their own display name before accessing the dashboard. The server validates the name and binds it to that Discord account; the same account cannot register twice and duplicate names are rejected.
+- Admins can use Settings > Reset All to erase members, Discord bindings, attendance, active schedule, module records, warehouse history, and uploaded images. The reset preserves source code, environment configuration, configured schedule intervals, and the Discord notification channel.
+- The supplied project state has been initialized clean: member and activity data and uploaded user images are cleared.

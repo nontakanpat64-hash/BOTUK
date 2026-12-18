@@ -86,6 +86,32 @@ def save_state():
     os.replace(tmp, STATE_PATH)
 
 
+def reset_system_data():
+    """Wipe operational data while retaining bot configuration and schedule settings."""
+    schedules = state.get("schedules", DEFAULT_SCHEDULES.copy())
+    channel_id = state.get("channel_id")
+    retry_until = float(state.get("discord_retry_until", 0) or 0)
+    state.clear()
+    state.update({
+        "start_time": None, "start_date": None, "channel_id": channel_id,
+        "last_reset_key": None, "notified": [], "discord_retry_until": retry_until,
+        "schedules": schedules,
+        "members": [], "member_bindings": {}, "attendance": {}, "records": {},
+        "event_photos": {}, "lineups": [], "leave_requests": [],
+        "payment_rooms": [], "payment_submissions": [],
+        "warehouse_items": [], "warehouse_moves": [],
+    })
+    uploads = os.path.join(BASE_DIR, "dashboard", "uploads")
+    os.makedirs(uploads, exist_ok=True)
+    for filename in os.listdir(uploads):
+        if filename == ".gitkeep":
+            continue
+        target = os.path.join(uploads, filename)
+        if os.path.isfile(target) or os.path.islink(target):
+            os.remove(target)
+    save_state()
+
+
 def clear_active_schedule(reason: str):
     """Clear the active event schedule when Discord is unavailable."""
     had_schedule = bool(state.get("start_time") or state.get("start_date") or state.get("notified"))
@@ -456,18 +482,36 @@ async def bind_member(request):
         payload = await request.json()
     except (json.JSONDecodeError, ValueError):
         raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
-    member_id = str(payload.get("member_id", ""))
-    member = next((m for m in state.get("members", []) if m.get("id") == member_id), None)
-    if not member:
-        raise web.HTTPNotFound(text="ไม่พบชื่อสมาชิก")
+    name = str(payload.get("name", "")).strip()
+    if not name or len(name) > 60:
+        raise web.HTTPBadRequest(text="กรุณากรอกชื่อตัวเอง 1-60 ตัวอักษร")
     bindings = state.setdefault("member_bindings", {})
     if user["id"] in bindings:
-        raise web.HTTPConflict(text="บัญชี Discord นี้ผูกชื่อสมาชิกไว้แล้ว")
-    if member_id in bindings.values():
-        raise web.HTTPConflict(text="ชื่อนี้ถูกผูกกับบัญชี Discord อื่นแล้ว กรุณาติดต่อแอดมิน")
-    bindings[user["id"]] = member_id
+        raise web.HTTPConflict(text="บัญชี Discord นี้ลงทะเบียนชื่อไว้แล้ว")
+    if any(str(m.get("name", "")).casefold() == name.casefold() for m in state.get("members", [])):
+        raise web.HTTPConflict(text="ชื่อนี้มีผู้ใช้แล้ว กรุณาใช้ชื่ออื่น")
+    member = {"id": uuid.uuid4().hex, "name": name,
+              "created_at": datetime.now(TZ).isoformat()}
+    state.setdefault("members", []).append(member)
+    bindings[user["id"]] = member["id"]
     save_state()
-    return web.json_response({"ok": True, "member": member})
+    return web.json_response({"ok": True, "member": member}, status=201)
+
+
+async def system_reset_api(request):
+    require_admin(request)
+    if request.method != "POST":
+        raise web.HTTPMethodNotAllowed(request.method, ["POST"])
+    try:
+        payload = await request.json()
+    except (json.JSONDecodeError, ValueError):
+        raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
+    if str(payload.get("confirmation", "")) != "RESET ALL":
+        raise web.HTTPBadRequest(text="กรุณายืนยันด้วยคำว่า RESET ALL")
+    reset_system_data()
+    # The administrator can remain signed in; every member must authenticate and register again.
+    DISCORD_SESSIONS.clear()
+    return web.json_response({"ok": True, "message": "รีเซ็ตข้อมูลระบบทั้งหมดแล้ว"})
 
 
 async def member_bindings_api(request):
@@ -811,6 +855,7 @@ async def start_web():
     app.router.add_get("/api/auth/me", auth_me)
     app.router.add_post("/api/member/bind", bind_member)
     app.router.add_route("*", "/api/admin/member-bindings", member_bindings_api)
+    app.router.add_post("/api/admin/system-reset", system_reset_api)
     app.router.add_get("/api/state", dashboard_api)
     app.router.add_post("/api/admin/login", admin_login)
     app.router.add_post("/api/admin/logout", admin_logout)

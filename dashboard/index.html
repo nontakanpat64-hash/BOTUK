@@ -72,11 +72,11 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 #discordGate h2{font-family:'Cinzel',serif;letter-spacing:.12em;margin:0 0 12px}#discordGate p{color:#bbb;line-height:1.7}
 #discordGate button,#discordGate select{width:100%;padding:12px;margin-top:12px;border:1px solid #777;border-radius:4px;font:500 14px Kanit,sans-serif}
 #discordGate button{background:#5865f2;color:white;border:0;cursor:pointer;font-weight:700}#discordGate .gate-secondary{background:#292929;color:#eee}
-#discordGate select{background:#222;color:#fff}#gateError{color:#ff8585;min-height:22px;font-size:13px}
+#discordGate select,#discordGate input.gate-name{background:#222;color:#fff}#discordGate input.gate-name{width:100%;box-sizing:border-box;padding:12px;margin-top:12px;border:1px solid #777;border-radius:4px;font:500 14px Kanit,sans-serif}#gateError{color:#ff8585;min-height:22px;font-size:13px}
 </style>
 </head>
 <body>
-<div id="discordGate"><div class="gate-card"><div style="font-family:Cinzel,serif;letter-spacing:.25em;color:#aaa;font-size:11px">UNKNOWN · MEMBER ACCESS</div><h2 id="gateTitle">เข้าสู่ระบบก่อนใช้งาน</h2><p id="gateMessage">กรุณาเข้าสู่ระบบด้วย Discord เพื่อเข้าใช้งานเว็บไซต์ UNKNOWN</p><div id="gateBinding" style="display:none"><select id="gateMember"><option value="">กำลังโหลดรายชื่อสมาชิก...</option></select><button id="gateBindButton" class="gate-secondary" type="button">ยืนยันผูกบัญชีสมาชิก</button><div style="border-top:1px solid #444;margin-top:20px;padding-top:14px"><p style="margin:0 0 6px">สำหรับแอดมินเริ่มต้นระบบ</p><input id="gateAdminPassword" type="password" placeholder="รหัสผ่านแอดมิน" style="width:100%;padding:12px;background:#222;color:#fff;border:1px solid #555"><button id="gateAdminLogin" class="gate-secondary" type="button">เข้าสู่ระบบแอดมิน</button></div></div><button id="gateLoginButton" type="button" onclick="location.href='/auth/discord/login'">เข้าสู่ระบบด้วย Discord</button><div id="gateError"></div></div></div>
+<div id="discordGate"><div class="gate-card"><div style="font-family:Cinzel,serif;letter-spacing:.25em;color:#aaa;font-size:11px">UNKNOWN · MEMBER ACCESS</div><h2 id="gateTitle">เข้าสู่ระบบก่อนใช้งาน</h2><p id="gateMessage">กรุณาเข้าสู่ระบบด้วย Discord เพื่อเข้าใช้งานเว็บไซต์ UNKNOWN</p><div id="gateBinding" style="display:none"><input id="gateMemberName" class="gate-name" type="text" maxlength="60" autocomplete="name" placeholder="กรอกชื่อตัวเอง (จำเป็น)" required><button id="gateBindButton" class="gate-secondary" type="button">ยืนยันชื่อและเข้าใช้งาน</button><div style="border-top:1px solid #444;margin-top:20px;padding-top:14px"><p style="margin:0 0 6px">สำหรับแอดมินเริ่มต้นระบบ</p><input id="gateAdminPassword" type="password" placeholder="รหัสผ่านแอดมิน" style="width:100%;padding:12px;background:#222;color:#fff;border:1px solid #555"><button id="gateAdminLogin" class="gate-secondary" type="button">เข้าสู่ระบบแอดมิน</button></div></div><button id="gateLoginButton" type="button" onclick="location.href='/auth/discord/login'">เข้าสู่ระบบด้วย Discord</button><div id="gateError"></div></div></div>
 <div class="wrap">
 <header class="masthead">
   <div class="brand-copy"><div class="brand-kicker">UNKNOWN CHECKER</div><h1 class="brand-title">UNKNOWN GANG</h1><div class="brand-rule"></div><p class="brand-sub">ระบบจัดการกิจกรรม · สมาชิก · คลังแก๊ง</p><div class="brand-desc">UNKNOWN · OFFICIAL DASHBOARD</div></div>
@@ -115,7 +115,9 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 <section class="page-panel" id="page-reports"><div class="module-panel"><h2>▥ สรุป</h2><p>สรุปสถิติจากประวัติเช็คชื่อและรายการต่าง ๆ</p><div id="reportSummary" class="record-grid"></div><button class="action-btn" onclick="exportReportCsv()">ส่งออก CSV</button></div></section>
 <section class="page-panel" id="page-settings"><div class="module-panel"><h2>⚙ ตั้งค่า</h2><p>จัดเก็บประกาศและค่าตั้งค่าระบบที่แอดมินแก้ไขได้</p>
 <div class="module-editor"><h3>เพิ่ม / แก้ไขรายการ (แอดมิน)</h3><input id="settings-title" placeholder="หัวข้อรายการ"><input id="settings-date" type="text" placeholder="วันที่ / เวลา"><input id="settings-amount" placeholder="จำนวน / มูลค่า (ถ้ามี)"><input id="settings-status" placeholder="สถานะ" value="ปกติ"><textarea id="settings-details" placeholder="รายละเอียด"></textarea><label class="muted">แนบรูป (JPG / PNG / WEBP / GIF ไม่เกิน 5MB)</label><input id="settings-image" type="file" accept="image/*"><button class="action-btn" onclick="saveModuleRecord('settings')">บันทึกรายการ</button><button class="status-btn" onclick="clearModuleForm('settings')">ล้างฟอร์ม</button><input id="settings-editing" type="hidden"></div>
-<div id="settings-records" class="record-grid"><div class="empty-small">กำลังโหลดข้อมูล...</div></div></div></section>
+<div id="settings-records" class="record-grid"><div class="empty-small">กำลังโหลดข้อมูล...</div></div>
+<div class="module-editor admin-only" style="border-color:#a33;margin-top:24px"><h3 style="color:#ff8585">รีเซ็ตระบบทั้งหมด</h3><p>ล้างสมาชิกและบัญชีที่ผูกไว้ ประวัติเช็คชื่อ ตารางกิจกรรม รายการทุกโมดูล คลังสินค้า และรูปภาพที่อัปโหลด โดยเก็บโค้ด การตั้งค่าหมวดกิจกรรม และช่อง Discord ของบอทไว้</p><button class="status-btn danger" onclick="resetWholeSystem()">รีเซ็ตข้อมูลทั้งหมด</button></div>
+</div></section>
 <footer>UNKNOWN · EST. IN SHADOW · THAILAND TIME (UTC+7)</footer>
 </div>
 <script>
@@ -504,13 +506,11 @@ async function initDiscordAuth(){
   try{
     const res=await fetch('/api/auth/me',{cache:'no-store'});const auth=await res.json();
     if(!auth.authenticated){gate.style.display='flex';document.getElementById('gateTitle').textContent='เข้าสู่ระบบก่อนใช้งาน';document.getElementById('gateMessage').textContent='กรุณาเข้าสู่ระบบด้วยบัญชี Discord ก่อน จึงจะใช้งานเว็บไซต์ UNKNOWN ได้';document.getElementById('gateLoginButton').style.display='block';document.getElementById('gateBinding').style.display='none';return;}
-    if(auth.needs_binding && auth.admin){gate.style.display='none';if(!authInitialized){authInitialized=true;await refresh();loadStructured();loadAllModules();setInterval(refresh,2000);setInterval(loadStructured,3000);setInterval(loadAllModules,4000);setInterval(tick,1000);tick();}return;}
     if(auth.needs_binding){
-      gate.style.display='flex';document.getElementById('gateTitle').textContent='ผูกบัญชีสมาชิก';document.getElementById('gateMessage').textContent=`เข้าสู่ระบบเป็น ${auth.discord.username} แล้ว กรุณาเลือกชื่อสมาชิกของตัวเอง (เลือกได้ครั้งเดียว)`;document.getElementById('gateLoginButton').style.display='none';document.getElementById('gateBinding').style.display='block';
-      const membersRes=await fetch('/api/members',{cache:'no-store'});const membersData=await membersRes.json();const select=document.getElementById('gateMember');
-      select.innerHTML='<option value="">เลือกชื่อสมาชิกของคุณ</option>'+(membersData.members||[]).filter(m=>!m.discord_bound).map(m=>`<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
-      if(!select.options.length||select.options.length===1)error.textContent='ไม่มีชื่อสมาชิกที่ว่าง กรุณาติดต่อแอดมินให้เพิ่มชื่อ';
-      document.getElementById('gateBindButton').onclick=async()=>{const member_id=select.value;if(!member_id){error.textContent='กรุณาเลือกชื่อสมาชิก';return;}try{const r=await fetch('/api/member/bind',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({member_id})});if(!r.ok)throw new Error(await r.text());gate.style.display='none';authInitialized=false;await initDiscordAuth();}catch(e){error.textContent=e.message;}};
+      gate.style.display='flex';document.getElementById('gateTitle').textContent='ลงทะเบียนชื่อสมาชิก';document.getElementById('gateMessage').textContent=`เข้าสู่ระบบเป็น ${auth.discord.username} แล้ว กรุณากรอกชื่อตัวเองก่อนเข้าใช้งาน (จำเป็น)`;document.getElementById('gateLoginButton').style.display='none';document.getElementById('gateBinding').style.display='block';
+      const nameInput=document.getElementById('gateMemberName');
+      document.getElementById('gateBindButton').onclick=async()=>{const name=nameInput.value.trim();if(!name){error.textContent='กรุณากรอกชื่อตัวเองก่อนเข้าใช้งาน';nameInput.focus();return;}if(name.length>60){error.textContent='ชื่อต้องมีความยาวไม่เกิน 60 ตัวอักษร';return;}try{const r=await fetch('/api/member/bind',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});if(!r.ok)throw new Error(await r.text());gate.style.display='none';authInitialized=false;await initDiscordAuth();}catch(e){error.textContent=e.message;}};
+      nameInput.onkeydown=(event)=>{if(event.key==='Enter')document.getElementById('gateBindButton').click();};
       document.getElementById('gateAdminLogin').onclick=async()=>{try{const password=document.getElementById('gateAdminPassword').value;const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});if(!r.ok)throw new Error(await r.text());error.textContent='';authInitialized=false;await initDiscordAuth();}catch(e){error.textContent=e.message;}};
       return;
     }
@@ -519,6 +519,18 @@ async function initDiscordAuth(){
   }catch(e){gate.style.display='flex';error.textContent='เชื่อมต่อระบบยืนยันตัวตนไม่ได้ กรุณาลองใหม่';}
 }
 async function discordLogout(){try{await fetch('/auth/discord/logout',{method:'POST'});}finally{location.reload();}}
+async function resetWholeSystem(){
+  if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
+  const warning='การรีเซ็ตจะลบสมาชิก การผูกบัญชี ประวัติเช็คชื่อ ตารางกิจกรรม รายการทุกโมดูล คลัง และรูปภาพที่อัปโหลดทั้งหมด โดยไม่สามารถกู้คืนได้\n\nพิมพ์ RESET ALL เพื่อยืนยัน';
+  const answer=prompt(warning);
+  if(answer===null)return;
+  if(answer.trim()!=='RESET ALL'){alert('ยกเลิกการรีเซ็ต: คำยืนยันไม่ถูกต้อง');return;}
+  try{
+    const result=await apiRequest('/api/admin/system-reset','POST',{confirmation:'RESET ALL'});
+    alert(result.message||'รีเซ็ตระบบเรียบร้อยแล้ว');
+    location.reload();
+  }catch(e){alert(e.message);}
+}
 async function manageBindings(){if(!latestData?.admin)return;try{const r=await apiRequest('/api/admin/member-bindings');const rows=r.bindings||[];if(!rows.length){alert('ยังไม่มีบัญชีที่ผูกไว้');return;}const list=rows.map((x,i)=>`${i+1}. ${x.member_name} · Discord ID ${x.discord_id}`).join('\n');const answer=prompt('บัญชีที่ผูกอยู่ (กรอกเลขรายการเพื่อยกเลิกการผูก):\n'+list);if(answer===null)return;const row=rows[Number(answer)-1];if(!row)throw new Error('เลขรายการไม่ถูกต้อง');if(!confirm(`ยืนยันยกเลิกการผูก ${row.member_name} ?`))return;await apiRequest('/api/admin/member-bindings','DELETE',{discord_id:row.discord_id});alert('ยกเลิกการผูกแล้ว สมาชิกต้องผูกบัญชีใหม่');}catch(e){alert(e.message);}}
 // Live sync starts only after Discord authentication and member binding.
 initDiscordAuth();
