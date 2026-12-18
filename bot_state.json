@@ -37,5 +37,7 @@
   "payment_rooms": [],
   "payment_submissions": [],
   "warehouse_items": [],
-  "warehouse_moves": []
+  "warehouse_moves": [],
+  "notification_channel_id": null,
+  "mention_role_id": null
 }
