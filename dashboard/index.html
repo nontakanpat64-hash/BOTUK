@@ -49,11 +49,12 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 @media(max-width:520px){.wrap{padding:12px 10px 24px}.masthead{grid-template-columns:1fr 72px;gap:8px;padding:22px 16px;min-height:160px}.logo-frame{justify-self:end;width:68px;height:68px}.brand-copy{text-align:left}.brand-rule{margin:13px 0}.clock-panel{align-items:flex-start;flex-direction:column}.clock{text-align:left}.card{padding:14px 12px}.event-list{padding:8px}.event-row{font-size:12px}}
 
 .admin-bar{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:0 0 12px}.admin-bar input{max-width:220px}
-.admin-only{display:none}.admin-on .admin-only{display:inline-flex}.admin-on .page-panel.admin-only.active{display:block}.admin-on .admin-editor{display:block}
+.admin-only{display:none}.admin-on .admin-only{display:inline-flex}.admin-on .page-panel.admin-only{display:none}.admin-on .page-panel.admin-only.active{display:block}.admin-on .admin-editor{display:block}
 .module-editor{display:none;background:#0d0d0d;border:1px solid #666;padding:14px;margin:14px 0;border-radius:8px}.admin-on .module-editor{display:block}
 .module-editor input,.module-editor textarea{width:100%;margin:5px 0;background:#080808;color:#fff;border:1px solid #666;padding:10px;font:14px Kanit,sans-serif}.module-editor textarea{min-height:76px;resize:vertical}
 .record-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}.record-card{background:#101010;border:1px solid #555;padding:14px;border-radius:8px;overflow-wrap:anywhere}.record-card h3{margin:0 0 8px}.record-card img,.evidence{max-width:100%;max-height:230px;object-fit:contain;display:block;margin-top:10px;border:1px solid #555}.record-actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.record-actions button{cursor:pointer}
 .event-check-card input[type=file]{color:#ccc;max-width:100%}
+.paste-image-zone{margin:7px 0 12px;padding:14px;border:1px dashed #888;border-radius:7px;background:#171717;color:#ddd;text-align:center;cursor:pointer;font-size:13px}.paste-image-zone:focus{outline:2px solid #e51d32;outline-offset:2px}.paste-image-zone:hover{border-color:#e51d32;background:#201214}
 @media(max-width:520px){.admin-bar{justify-content:stretch}.admin-bar input{max-width:none;flex:1}}
 
 .structured-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}.structured-form label,.module-panel>label{display:flex;flex-direction:column;gap:5px;color:#bbb;font-size:13px}.structured-form .field,.module-panel textarea.field{width:100%;box-sizing:border-box}.module-panel textarea.field{min-height:76px;margin:8px 0}.lineup-builder{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:14px;margin-top:14px}.member-pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;margin:10px 0}.member-pick{display:flex;gap:8px;align-items:center;padding:8px;border:1px solid #444;background:#181818;border-radius:7px}.member-pick select{margin-left:auto;max-width:100px;background:#090909;color:#fff;border:1px solid #555;padding:5px}.member-pick input[type=checkbox]{width:18px;height:18px;accent-color:#fff}.house-card{border:1px solid #777;background:#111;border-radius:10px;padding:14px;margin:10px 0}.house-card h3{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #555;padding-bottom:8px}.house-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.house-member{border:1px solid #444;border-radius:7px;padding:10px;background:#181818}.event-pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin:10px 0}.event-pick{display:flex;gap:8px;align-items:center;padding:8px;background:#191919;border:1px solid #444;border-radius:7px}.structured-card{background:#121212;border:1px solid #444;border-radius:10px;padding:14px;min-width:0}.structured-card h3{margin:0 0 8px}.structured-card img{max-width:100%;max-height:180px;object-fit:contain;display:block;margin-top:8px}.status-chip{display:inline-block;padding:3px 8px;border-radius:20px;background:#333;font-size:12px}.status-chip.good{background:#145c36}.status-chip.wait{background:#6b4a12}.inline-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.stock-number{font-size:26px;font-weight:700;color:#fff}.admin-on #lineupAdmin,.admin-on #paymentAdmin,.admin-on #warehouseAdmin{display:block}.admin-on .admin-controls{display:flex}@media(max-width:760px){.lineup-builder{grid-template-columns:1fr}}
@@ -107,7 +108,7 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 <div class="section-heading">MEMBER ROSTER</div><div id="memberRoster"></div></div></section>
 <section class="page-panel" id="page-lineup"><div class="module-panel"><h2>♙ จัดไลน์อัพ</h2><p>จัดสมาชิกแยกเป็นบ้าน 1–6 บ้านละไม่เกิน 5 คน รวมรองรับ 30 คน</p><div id="lineupAdmin" class="module-editor"><h3>จัดสมาชิกเข้าบ้าน (แอดมิน)</h3><div class="structured-form"><label>เลือกบ้าน<select id="lu-house" class="field"><option value="1">บ้าน 1</option><option value="2">บ้าน 2</option><option value="3">บ้าน 3</option><option value="4">บ้าน 4</option><option value="5">บ้าน 5</option><option value="6">บ้าน 6</option></select></label><label>ชื่อชุดบ้าน<input id="lu-title" class="field" placeholder="เช่น UNKNOWN GANG"></label></div><div class="lineup-builder"><div><h3>สมาชิก · เลือกได้สูงสุด 5 คน</h3><input id="lu-search" class="field" placeholder="ค้นหาสมาชิก"><div id="lu-members" class="member-pick-grid"></div></div><aside class="record-card"><h3>สรุปบ้าน</h3><div id="lu-selection">เลือกสมาชิกได้ไม่เกิน 5 คน</div><button class="action-btn" onclick="saveLineup()">บันทึกบ้าน</button></aside></div></div><div id="lineupList" class="record-grid"></div></div></section>
 <section class="page-panel" id="page-leave"><div class="module-panel"><h2>▣ แจ้งลา</h2><p>สมาชิกส่งคำขอลาได้โดยไม่ต้องระบุกิจกรรม · แอดมินตรวจสอบและอนุมัติ</p><div class="module-editor" style="display:block"><h3>ส่งคำขอลา</h3><div class="structured-form"><div class="muted">ผู้ส่ง: บัญชี Discord ที่เข้าสู่ระบบ</div><label>ตั้งแต่วันที่<input id="leave-start" class="field" type="date"></label><label>ถึงวันที่<input id="leave-end" class="field" type="date"></label></div><label>เหตุผล<textarea id="leave-reason" class="field" placeholder="ระบุเหตุผลการลา"></textarea></label><button class="action-btn" onclick="submitLeave()">ส่งคำขอลา</button></div><div class="section-heading">รายการแจ้งลา</div><div id="leaveList" class="record-grid"></div></div></section>
-<section class="page-panel" id="page-payments"><div class="module-panel"><h2>▤ ห้องส่งเงิน / ส่งของ</h2><p>แอดมินสร้างรายการและกำหนดส่ง · สมาชิกส่งยอดและแนบหลักฐาน · แอดมินตรวจรับ</p><div id="paymentAdmin" class="module-editor"><h3>สร้างห้องส่งเงิน / ส่งของ (แอดมิน)</h3><div class="structured-form"><label>ชื่อรายการ<input id="pay-title" class="field" placeholder="เช่น ค่าบ้านสัปดาห์นี้"></label><label>ประเภท<select id="pay-type" class="field"><option>ส่งเงิน</option><option>ส่งของ</option></select></label><label>ยอด / รายการ<input id="pay-amount" class="field" placeholder="เช่น คนละ 5,000 หรือ ปืน 2"></label><label>กำหนดส่ง<input id="pay-due" class="field" type="date"></label><label>กิจกรรมที่เกี่ยวข้อง<select id="pay-event" class="field"></select></label></div><textarea id="pay-details" class="field" placeholder="รายละเอียด / วิธีส่ง"></textarea><button class="action-btn" onclick="createPaymentRoom()">สร้างห้อง</button></div><div class="module-editor" style="display:block"><h3>ส่งหลักฐาน</h3><div class="structured-form"><div class="muted">ผู้ส่ง: บัญชี Discord ที่เข้าสู่ระบบ</div><label>ห้องรายการ<select id="pay-room" class="field"></select></label><label>จำนวน / รายละเอียด<input id="pay-submit-amount" class="field" placeholder="ยอดเงินหรือจำนวนของ"></label><label>แนบรูปหลักฐาน<input id="pay-proof" type="file" accept="image/*" required></label></div><input id="pay-note" class="field" placeholder="หมายเหตุ"><button class="action-btn" onclick="submitPayment()">ส่งหลักฐาน</button></div><div class="section-heading">ห้องรายการและหลักฐาน</div><div id="paymentList" class="record-grid"></div></div></section>
+<section class="page-panel" id="page-payments"><div class="module-panel"><h2>▤ ห้องส่งเงิน / ส่งของ</h2><p>แอดมินสร้างรายการและกำหนดส่ง · สมาชิกส่งยอดและแนบหลักฐาน · แอดมินตรวจรับ</p><div id="paymentAdmin" class="module-editor"><h3>สร้างห้องส่งเงิน / ส่งของ (แอดมิน)</h3><div class="structured-form"><label>ชื่อรายการ<input id="pay-title" class="field" placeholder="เช่น ค่าบ้านสัปดาห์นี้"></label><label>ประเภท<select id="pay-type" class="field"><option>ส่งเงิน</option><option>ส่งของ</option></select></label><label>ยอด / รายการ<input id="pay-amount" class="field" placeholder="เช่น คนละ 5,000 หรือ ปืน 2"></label><label>กำหนดส่ง<input id="pay-due" class="field" type="date"></label><label>กิจกรรมที่เกี่ยวข้อง<select id="pay-event" class="field"></select></label></div><textarea id="pay-details" class="field" placeholder="รายละเอียด / วิธีส่ง"></textarea><button class="action-btn" onclick="createPaymentRoom()">สร้างห้อง</button></div><div class="module-editor" style="display:block"><h3>ส่งหลักฐาน</h3><div class="structured-form"><div class="muted">ผู้ส่ง: บัญชี Discord ที่เข้าสู่ระบบ</div><label>ห้องรายการ<select id="pay-room" class="field"></select></label><label>จำนวน / รายละเอียด<input id="pay-submit-amount" class="field" placeholder="ยอดเงินหรือจำนวนของ"></label><label>แนบรูปหลักฐาน<input id="pay-proof" type="file" accept="image/*" required></label></div><input id="pay-note" class="field" placeholder="หมายเหตุ (ถ้ามี)"><button class="action-btn" onclick="submitPayment()">ส่งหลักฐาน</button></div><div class="section-heading">ห้องรายการและหลักฐาน</div><div id="paymentList" class="record-grid"></div></div></section>
 <section class="page-panel" id="page-resources"><div class="module-panel"><h2>⬡ ทรัพยากร</h2><p>ติดตามยอดทรัพยากร สถานะ และรูปหลักฐาน</p>
 <div class="module-editor"><h3>เพิ่ม / แก้ไขรายการ (แอดมิน)</h3><input id="resources-title" placeholder="หัวข้อรายการ"><input id="resources-date" type="text" placeholder="วันที่ / เวลา"><input id="resources-amount" placeholder="จำนวน / มูลค่า (ถ้ามี)"><input id="resources-status" placeholder="สถานะ" value="ปกติ"><textarea id="resources-details" placeholder="รายละเอียด"></textarea><label class="muted">แนบรูป (JPG / PNG / WEBP / GIF ไม่เกิน 5MB)</label><input id="resources-image" type="file" accept="image/*" required><button class="action-btn" onclick="saveModuleRecord('resources')">บันทึกรายการ</button><button class="status-btn" onclick="clearModuleForm('resources')">ล้างฟอร์ม</button><input id="resources-editing" type="hidden"></div>
 <div id="resources-records" class="record-grid"><div class="empty-small">กำลังโหลดข้อมูล...</div></div></div></section>
@@ -134,31 +135,37 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 let latestData=null;
 let lastCheckinSignature="";
 
-// Paste clipboard images into the image picker the user last clicked.
+// Visible Ctrl+V paste targets for every image upload field.
 let lastImagePasteInput=null;
+function setupImagePasteZones(root=document){
+  root.querySelectorAll?.('input[type="file"][accept*="image/"]').forEach(input=>{
+    if(input.dataset.pasteZoneReady)return;input.dataset.pasteZoneReady='1';
+    const zone=document.createElement('div');zone.className='paste-image-zone';zone.tabIndex=0;zone.setAttribute('role','button');
+    zone.textContent='คลิกตรงนี้ แล้วกด Ctrl+V เพื่อวางรูปภาพ';
+    input.insertAdjacentElement('afterend',zone);
+    zone.addEventListener('click',()=>{lastImagePasteInput=input;zone.focus();});
+    zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lastImagePasteInput=input;zone.focus();}});
+  });
+}
+setupImagePasteZones();
+new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)setupImagePasteZones(n);}))).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',event=>{
-  const input=event.target?.closest?.('input[type="file"][accept*="image"]');
-  if(input)lastImagePasteInput=input;
-},true);
-document.addEventListener('focusin',event=>{
-  const input=event.target;
-  if(input instanceof HTMLInputElement&&input.type==='file'&&input.accept.includes('image/'))lastImagePasteInput=input;
+  const input=event.target?.closest?.('input[type="file"][accept*="image/"]');
+  const zone=event.target?.closest?.('.paste-image-zone');
+  if(input)lastImagePasteInput=input;else if(zone){const next=zone.previousElementSibling;if(next?.matches?.('input[type="file"][accept*="image/"]'))lastImagePasteInput=next;}
 },true);
 document.addEventListener('paste',event=>{
   const items=Array.from(event.clipboardData?.items||[]);
-  const item=items.find(x=>x.type&&x.type.startsWith('image/'));
-  if(!item)return;
-  const input=(event.target instanceof HTMLInputElement&&event.target.type==='file'&&event.target.accept.includes('image/'))?event.target:lastImagePasteInput;
+  const item=items.find(x=>x.type&&x.type.startsWith('image/'));if(!item)return;
+  const zone=event.target?.closest?.('.paste-image-zone');
+  let input=lastImagePasteInput;
+  if(zone){const prev=zone.previousElementSibling;if(prev?.matches?.('input[type="file"][accept*="image/"]'))input=prev;}
   if(!input||!input.isConnected)return;
-  const file=item.getAsFile();if(!file)return;
-  event.preventDefault();
-  const dt=new DataTransfer();
-  const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
-  dt.items.add(new File([file],`pasted-image-${Date.now()}.${ext}`,{type:file.type}));
-  input.files=dt.files;
+  const file=item.getAsFile();if(!file)return;event.preventDefault();
+  const dt=new DataTransfer();const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
+  dt.items.add(new File([file],`pasted-image-${Date.now()}.${ext}`,{type:file.type}));input.files=dt.files;
   input.dispatchEvent(new Event('change',{bubbles:true}));
-  const label=input.parentElement?.querySelector('.paste-image-hint');
-  if(label)label.textContent='วางรูปภาพแล้ว · '+(file.name||'Clipboard image');
+  const zoneEl=input.nextElementSibling;if(zoneEl?.classList.contains('paste-image-zone'))zoneEl.textContent='✓ วางรูปภาพแล้ว · '+(file.name||'Clipboard image');
 });
 
 let speechEnabled=false;
