@@ -105,7 +105,7 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 <div class="checkin-toolbar admin-editor"><input class="field" id="memberName" maxlength="60" placeholder="ชื่อสมาชิกใหม่"><button class="action-btn" id="addMemberBtn" type="button">＋ เพิ่มสมาชิก</button><span class="muted">เฉพาะแอดมิน</span></div><div class="checkin-toolbar"><span class="muted" id="memberCount">สมาชิก 0 คน</span></div>
 <div id="checkinEvents"><div class="empty-small">กำลังโหลดกิจกรรม...</div></div>
 <div class="section-heading">MEMBER ROSTER</div><div id="memberRoster"></div></div></section>
-<section class="page-panel" id="page-lineup"><div class="module-panel"><h2>♙ จัดไลน์อัพ</h2><p>จัดสมาชิกแยกเป็นบ้าน 1–6 บ้านละไม่เกิน 5 คน รวมรองรับ 30 คน</p><div id="lineupAdmin" class="module-editor"><h3>จัดสมาชิกเข้าบ้าน (แอดมิน)</h3><div class="structured-form"><label>เลือกบ้าน<select id="lu-house" class="field"><option value="1">บ้าน 1</option><option value="2">บ้าน 2</option><option value="3">บ้าน 3</option><option value="4">บ้าน 4</option><option value="5">บ้าน 5</option><option value="6">บ้าน 6</option></select></label><label>ชื่อชุดบ้าน<input id="lu-title" class="field" placeholder="เช่น UNKNOWN GANG"></label><label>รูปประกอบ<input id="lu-image" type="file" accept="image/*" required></label></div><div class="lineup-builder"><div><h3>สมาชิก · เลือกได้สูงสุด 5 คน</h3><input id="lu-search" class="field" placeholder="ค้นหาสมาชิก"><div id="lu-members" class="member-pick-grid"></div></div><aside class="record-card"><h3>สรุปบ้าน</h3><div id="lu-selection">เลือกสมาชิกได้ไม่เกิน 5 คน</div><button class="action-btn" onclick="saveLineup()">บันทึกบ้าน</button></aside></div></div><div id="lineupList" class="record-grid"></div></div></section>
+<section class="page-panel" id="page-lineup"><div class="module-panel"><h2>♙ จัดไลน์อัพ</h2><p>จัดสมาชิกแยกเป็นบ้าน 1–6 บ้านละไม่เกิน 5 คน รวมรองรับ 30 คน</p><div id="lineupAdmin" class="module-editor"><h3>จัดสมาชิกเข้าบ้าน (แอดมิน)</h3><div class="structured-form"><label>เลือกบ้าน<select id="lu-house" class="field"><option value="1">บ้าน 1</option><option value="2">บ้าน 2</option><option value="3">บ้าน 3</option><option value="4">บ้าน 4</option><option value="5">บ้าน 5</option><option value="6">บ้าน 6</option></select></label><label>ชื่อชุดบ้าน<input id="lu-title" class="field" placeholder="เช่น UNKNOWN GANG"></label></div><div class="lineup-builder"><div><h3>สมาชิก · เลือกได้สูงสุด 5 คน</h3><input id="lu-search" class="field" placeholder="ค้นหาสมาชิก"><div id="lu-members" class="member-pick-grid"></div></div><aside class="record-card"><h3>สรุปบ้าน</h3><div id="lu-selection">เลือกสมาชิกได้ไม่เกิน 5 คน</div><button class="action-btn" onclick="saveLineup()">บันทึกบ้าน</button></aside></div></div><div id="lineupList" class="record-grid"></div></div></section>
 <section class="page-panel" id="page-leave"><div class="module-panel"><h2>▣ แจ้งลา</h2><p>สมาชิกส่งคำขอลาได้โดยไม่ต้องระบุกิจกรรม · แอดมินตรวจสอบและอนุมัติ</p><div class="module-editor" style="display:block"><h3>ส่งคำขอลา</h3><div class="structured-form"><div class="muted">ผู้ส่ง: บัญชี Discord ที่เข้าสู่ระบบ</div><label>ตั้งแต่วันที่<input id="leave-start" class="field" type="date"></label><label>ถึงวันที่<input id="leave-end" class="field" type="date"></label></div><label>เหตุผล<textarea id="leave-reason" class="field" placeholder="ระบุเหตุผลการลา"></textarea></label><button class="action-btn" onclick="submitLeave()">ส่งคำขอลา</button></div><div class="section-heading">รายการแจ้งลา</div><div id="leaveList" class="record-grid"></div></div></section>
 <section class="page-panel" id="page-payments"><div class="module-panel"><h2>▤ ห้องส่งเงิน / ส่งของ</h2><p>แอดมินสร้างรายการและกำหนดส่ง · สมาชิกส่งยอดและแนบหลักฐาน · แอดมินตรวจรับ</p><div id="paymentAdmin" class="module-editor"><h3>สร้างห้องส่งเงิน / ส่งของ (แอดมิน)</h3><div class="structured-form"><label>ชื่อรายการ<input id="pay-title" class="field" placeholder="เช่น ค่าบ้านสัปดาห์นี้"></label><label>ประเภท<select id="pay-type" class="field"><option>ส่งเงิน</option><option>ส่งของ</option></select></label><label>ยอด / รายการ<input id="pay-amount" class="field" placeholder="เช่น คนละ 5,000 หรือ ปืน 2"></label><label>กำหนดส่ง<input id="pay-due" class="field" type="date"></label><label>กิจกรรมที่เกี่ยวข้อง<select id="pay-event" class="field"></select></label></div><textarea id="pay-details" class="field" placeholder="รายละเอียด / วิธีส่ง"></textarea><button class="action-btn" onclick="createPaymentRoom()">สร้างห้อง</button></div><div class="module-editor" style="display:block"><h3>ส่งหลักฐาน</h3><div class="structured-form"><div class="muted">ผู้ส่ง: บัญชี Discord ที่เข้าสู่ระบบ</div><label>ห้องรายการ<select id="pay-room" class="field"></select></label><label>จำนวน / รายละเอียด<input id="pay-submit-amount" class="field" placeholder="ยอดเงินหรือจำนวนของ"></label><label>แนบรูปหลักฐาน<input id="pay-proof" type="file" accept="image/*" required></label></div><input id="pay-note" class="field" placeholder="หมายเหตุ"><button class="action-btn" onclick="submitPayment()">ส่งหลักฐาน</button></div><div class="section-heading">ห้องรายการและหลักฐาน</div><div id="paymentList" class="record-grid"></div></div></section>
 <section class="page-panel" id="page-resources"><div class="module-panel"><h2>⬡ ทรัพยากร</h2><p>ติดตามยอดทรัพยากร สถานะ และรูปหลักฐาน</p>
@@ -134,37 +134,31 @@ footer{margin-top:22px;color:#aaa79f;font-family:'Cinzel',serif;font-size:10px;l
 let latestData=null;
 let lastCheckinSignature="";
 
-// Allow pasting copied images directly into any image file picker.
-function installImagePasteSupport(){
-  document.querySelectorAll('input[type="file"][accept*="image"]').forEach(input=>{
-    input.addEventListener('paste', event=>{
-      const items=Array.from(event.clipboardData?.items||[]);
-      const imageItem=items.find(item=>item.type&&item.type.startsWith('image/'));
-      if(!imageItem)return;
-      const file=imageItem.getAsFile();
-      if(!file)return;
-      event.preventDefault();
-      const dt=new DataTransfer();
-      const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
-      dt.items.add(new File([file],`pasted-image-${Date.now()}.${ext}`,{type:file.type}));
-      input.files=dt.files;
-      input.dispatchEvent(new Event('change',{bubbles:true}));
-      const label=input.parentElement?.querySelector('.paste-image-hint');
-      if(label)label.textContent='วางรูปภาพแล้ว · '+(file.name||'Clipboard image');
-    });
-  });
-}
-document.addEventListener('DOMContentLoaded',installImagePasteSupport);
-document.addEventListener('paste',event=>{
+// Paste clipboard images into the image picker the user last clicked.
+let lastImagePasteInput=null;
+document.addEventListener('click',event=>{
+  const input=event.target?.closest?.('input[type="file"][accept*="image"]');
+  if(input)lastImagePasteInput=input;
+},true);
+document.addEventListener('focusin',event=>{
   const input=event.target;
-  if(!(input instanceof HTMLInputElement)||input.type!=='file'||!input.accept.includes('image/'))return;
-  const item=Array.from(event.clipboardData?.items||[]).find(x=>x.type&&x.type.startsWith('image/'));
+  if(input instanceof HTMLInputElement&&input.type==='file'&&input.accept.includes('image/'))lastImagePasteInput=input;
+},true);
+document.addEventListener('paste',event=>{
+  const items=Array.from(event.clipboardData?.items||[]);
+  const item=items.find(x=>x.type&&x.type.startsWith('image/'));
   if(!item)return;
+  const input=(event.target instanceof HTMLInputElement&&event.target.type==='file'&&event.target.accept.includes('image/'))?event.target:lastImagePasteInput;
+  if(!input||!input.isConnected)return;
   const file=item.getAsFile();if(!file)return;
   event.preventDefault();
-  const dt=new DataTransfer();const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
+  const dt=new DataTransfer();
+  const ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
   dt.items.add(new File([file],`pasted-image-${Date.now()}.${ext}`,{type:file.type}));
-  input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+  input.files=dt.files;
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  const label=input.parentElement?.querySelector('.paste-image-hint');
+  if(label)label.textContent='วางรูปภาพแล้ว · '+(file.name||'Clipboard image');
 });
 
 let speechEnabled=false;
@@ -538,7 +532,7 @@ function renderStructured(){
  const wh=document.getElementById('warehouseHistory');if(wh)wh.innerHTML=structured.moves.slice().reverse().slice(0,30).map(m=>`<article class="record-card"><b>${escapeHtml(m.item_title)}</b> · ${m.direction==='เข้า'?'รับของเข้าคลัง':'เบิกของ'} ${m.quantity} · ${escapeHtml(m.member_name||'ไม่ระบุสมาชิก')}<div class="muted">${escapeHtml(m.created_at||'')} · ${escapeHtml(m.note||'')}</div></article>`).join('')||'<div class="empty-small">ยังไม่มีประวัติ</div>';
 }
 function renderLineupSelection(){const el=document.getElementById('lu-selection');if(!el)return;const ids=Object.keys(lineupSelection).filter(id=>lineupSelection[id]);const members=latestData?.members||[];el.innerHTML=`เลือกแล้ว ${ids.length}/5 คน`+(ids.length?'<br>'+ids.map(id=>escapeHtml(members.find(m=>String(m.id)===String(id))?.name||'สมาชิก')).join('<br>'):'');}
-async function saveLineup(){if(!latestData?.admin){alert('เฉพาะแอดมิน');return;}try{const house=String(document.getElementById('lu-house').value);const member_ids=Object.keys(lineupSelection).filter(id=>lineupSelection[id]);if(member_ids.length>5)throw new Error('บ้านหนึ่งมีสมาชิกได้สูงสุด 5 คน');const image=await uploadSelectedImage('lu-image');const old=structured.lineups.find(x=>x.id===editingLineupId)||structured.lineups.find(x=>String(x.house||'')===house);const payload={house,member_ids,title:document.getElementById('lu-title').value,image_url:image||old?.image_url||''};if(old)payload.id=old.id;await structuredRequest('lineups',old?'PATCH':'POST',payload);lineupSelection={};lineupPositions={};editingLineupId='';document.getElementById('lu-title').value='';document.getElementById('lu-image').value='';await loadStructured();alert('บันทึกข้อมูลบ้านแล้ว');}catch(e){alert(e.message);}}
+async function saveLineup(){if(!latestData?.admin){alert('เฉพาะแอดมิน');return;}try{const house=String(document.getElementById('lu-house').value);const member_ids=Object.keys(lineupSelection).filter(id=>lineupSelection[id]);if(member_ids.length>5)throw new Error('บ้านหนึ่งมีสมาชิกได้สูงสุด 5 คน');const old=structured.lineups.find(x=>x.id===editingLineupId)||structured.lineups.find(x=>String(x.house||'')===house);const payload={house,member_ids,title:document.getElementById('lu-title').value,image_url:old?.image_url||''};if(old)payload.id=old.id;await structuredRequest('lineups',old?'PATCH':'POST',payload);lineupSelection={};lineupPositions={};editingLineupId='';document.getElementById('lu-title').value='';await loadStructured();alert('บันทึกข้อมูลบ้านแล้ว');}catch(e){alert(e.message);}}
 function editLineup(id){const l=structured.lineups.find(x=>x.id===id);if(!l)return;editingLineupId=id;lineupSelection={};(l.member_ids||[]).forEach(id=>lineupSelection[id]='สมาชิก');document.getElementById('lu-house').value=String(l.house||1);document.getElementById('lu-title').value=l.title||'';renderStructured();document.getElementById('lineupAdmin').scrollIntoView({behavior:'smooth'});}
 async function submitLeave(){try{await structuredRequest('leaves','POST',{start_date:document.getElementById('leave-start').value,end_date:document.getElementById('leave-end').value,reason:document.getElementById('leave-reason').value});document.getElementById('leave-reason').value='';await loadStructured();alert('ส่งคำขอลาแล้ว');}catch(e){alert(e.message);}}
 async function createPaymentRoom(){if(!latestData?.admin){alert('เฉพาะแอดมิน');return;}try{const payload={title:document.getElementById('pay-title').value,type:document.getElementById('pay-type').value,amount:document.getElementById('pay-amount').value,due_date:document.getElementById('pay-due').value,event_id:document.getElementById('pay-event').value,details:document.getElementById('pay-details').value};if(editingRoomId)payload.id=editingRoomId;await structuredRequest('payment-rooms',editingRoomId?'PATCH':'POST',payload);editingRoomId='';await loadStructured();alert('บันทึกห้องแล้ว');}catch(e){alert(e.message);}}

@@ -1234,7 +1234,7 @@ async def reminder_loop():
             if -30 <= seconds <= 0 and start_key not in state["notified"]:
                 try:
                     await channel.send(
-                        f"{mention}🔔 ถึงเวลาเริ่มกิจกรรม **{name}** แล้ว! เข้าร่วมกิจกรรมได้เลย!",
+                        f"{mention}🔔 ถึงเวลาเริ่มกิจกรรม **{name}** แล้ว! เข้าร่วมกิจกรรมได้เลย!\n📢 อย่าลืมไปลงชื่อบนเว็บไซต์ด้วยน้า ❤️",
                         allowed_mentions=allowed_mentions,
                     )
                     state["notified"].append(start_key)
