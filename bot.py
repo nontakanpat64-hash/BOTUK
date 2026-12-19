@@ -28,25 +28,8 @@ TZ = ZoneInfo("Asia/Bangkok")
 TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 HOST = "0.0.0.0"
 PORT = int(os.getenv("PORT", "10000"))
-STATE_PATH = os.getenv("STATE_PATH", os.path.join(BASE_DIR, "bot_state.json"))
-UPLOADS_DIR = os.getenv("UPLOADS_DIR", os.path.join(BASE_DIR, "dashboard", "uploads"))
-
-# Render Free instances do not provide a persistent disk at /var/data.
-# If configured paths are unavailable, fall back to writable temporary storage
-# so the bot can still start. Files in /tmp may be lost after restart/redeploy.
-try:
-    os.makedirs(os.path.dirname(os.path.abspath(STATE_PATH)), exist_ok=True)
-    os.makedirs(UPLOADS_DIR, exist_ok=True)
-except OSError as exc:
-    log.warning(
-        "Configured data path is unavailable (%s). Falling back to /tmp; "
-        "data and uploaded files may be lost when the instance restarts.",
-        exc,
-    )
-    STATE_PATH = "/tmp/bot_state.json"
-    UPLOADS_DIR = "/tmp/unknown-discord-uploads"
-    os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
-    os.makedirs(UPLOADS_DIR, exist_ok=True)
+DASHBOARD_URL = "https://botuk.onrender.com/"
+STATE_PATH = os.path.join(BASE_DIR, "bot_state.json")
 
 DEFAULT_SCHEDULES = {
     "กล่องพิเศษ": {"first": 67, "interval": 67},
@@ -69,8 +52,6 @@ def load_state():
             "start_time": data.get("start_time"),
             "start_date": data.get("start_date"),
             "channel_id": data.get("channel_id"),
-            "notification_channel_id": data.get("notification_channel_id"),
-            "mention_role_id": data.get("mention_role_id"),
             "last_reset_key": data.get("last_reset_key"),
             "notified": data.get("notified", []),
             "discord_retry_until": float(data.get("discord_retry_until", 0) or 0),
@@ -90,7 +71,6 @@ def load_state():
     except (OSError, json.JSONDecodeError, TypeError):
         return {
             "start_time": None, "start_date": None, "channel_id": None,
-            "notification_channel_id": None, "mention_role_id": None,
             "last_reset_key": None, "notified": [], "discord_retry_until": 0,
             "schedules": DEFAULT_SCHEDULES.copy(),
             "members": [], "member_bindings": {}, "attendance": {}, "records": {}, "event_photos": {},
@@ -105,35 +85,6 @@ def save_state():
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
     os.replace(tmp, STATE_PATH)
-
-
-def reset_system_data():
-    """Wipe operational data while retaining bot configuration and schedule settings."""
-    schedules = state.get("schedules", DEFAULT_SCHEDULES.copy())
-    channel_id = state.get("channel_id")
-    notification_channel_id = state.get("notification_channel_id")
-    mention_role_id = state.get("mention_role_id")
-    retry_until = float(state.get("discord_retry_until", 0) or 0)
-    state.clear()
-    state.update({
-        "start_time": None, "start_date": None, "channel_id": channel_id,
-        "notification_channel_id": notification_channel_id, "mention_role_id": mention_role_id,
-        "last_reset_key": None, "notified": [], "discord_retry_until": retry_until,
-        "schedules": schedules,
-        "members": [], "member_bindings": {}, "attendance": {}, "records": {},
-        "event_photos": {}, "lineups": [], "leave_requests": [],
-        "payment_rooms": [], "payment_submissions": [],
-        "warehouse_items": [], "warehouse_moves": [],
-    })
-    uploads = UPLOADS_DIR
-    os.makedirs(uploads, exist_ok=True)
-    for filename in os.listdir(uploads):
-        if filename == ".gitkeep":
-            continue
-        target = os.path.join(uploads, filename)
-        if os.path.isfile(target) or os.path.islink(target):
-            os.remove(target)
-    save_state()
 
 
 def clear_active_schedule(reason: str):
@@ -174,28 +125,20 @@ def next_reset_after(moment):
 
 def make_schedule():
     start = start_datetime()
-    reset_at = next_reset_after(start) if start else None
-    now = datetime.now(TZ)
+    if not start:
+        return {}, None
+    reset_at = next_reset_after(start)
     result = {}
     for name, cfg in state["schedules"].items():
         events = []
         i = 0
-        while start and i < 1000:
+        while i < 1000:
             event = start + timedelta(minutes=int(cfg["first"]) + i * int(cfg["interval"]))
             if event >= reset_at:
                 break
             events.append(event)
             i += 1
         result[name] = events
-    # Airdrop has fixed daily Thailand-time sessions, independent of /เปิดประเทศ.
-    airdrop_events = []
-    for day_offset in range(-1, 3):
-        d = now.date() + timedelta(days=day_offset)
-        for hour in (1, 13, 21):
-            event = datetime.combine(d, time(hour=hour), tzinfo=TZ)
-            if event >= now - timedelta(minutes=10):
-                airdrop_events.append(event)
-    result["Airdrop"] = sorted(airdrop_events)
     return result, reset_at
 
 def dashboard_data():
@@ -204,27 +147,18 @@ def dashboard_data():
 
     # Never serve a saved/old schedule while Discord is offline.
     if not bot_online:
-        airdrop_events, _ = make_schedule()
-        airdrop = airdrop_events.get("Airdrop", [])
         return {
             "ok": True,
             "bot_online": False,
             "status": "offline",
-            "message": "BOT OFFLINE - ตาราง Airdrop ยังคงแสดงตามเวลาประเทศไทย",
+            "message": "BOT OFFLINE - ระบบหยุดทำงานชั่วคราว",
             "now": now.isoformat(),
             "now_timestamp": int(now.timestamp()),
             "start_time": None,
             "start_date": None,
             "reset_at": None,
             "reset_label": None,
-            "categories": [{
-                "name": "Airdrop", "first": 0, "interval": 0, "count": len(airdrop),
-                "events": [{"round": i, "time": e.strftime("%H:%M"),
-                            "timestamp": int(e.timestamp()), "event_id": f"Airdrop|{int(e.timestamp())}"}
-                           for i, e in enumerate(airdrop, 1)],
-                "upcoming": next(({"time": e.strftime("%H:%M"), "timestamp": int(e.timestamp())}
-                                  for e in airdrop if e >= now), None),
-            }],
+            "categories": [],
         }
 
     schedule, reset_at = make_schedule()
@@ -233,8 +167,8 @@ def dashboard_data():
         upcoming = next((e for e in events if e >= now), None)
         groups.append({
             "name": name,
-            "first": state["schedules"].get(name, {}).get("first", 0),
-            "interval": state["schedules"].get(name, {}).get("interval", 0),
+            "first": state["schedules"][name]["first"],
+            "interval": state["schedules"][name]["interval"],
             "count": len(events),
             "events": [{"round": i, "time": e.strftime("%H:%M"), "timestamp": int(e.timestamp()), "event_id": f"{name}|{int(e.timestamp())}"}
                        for i, e in enumerate(events, 1)],
@@ -308,8 +242,6 @@ async def records_api(request):
     except (json.JSONDecodeError, ValueError):
         raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
     if request.method == "POST":
-        if not str(payload.get("image_url", "")).startswith("/uploads/"):
-            raise web.HTTPBadRequest(text="กรุณาแนบรูปภาพทุกครั้งก่อนบันทึก")
         title = str(payload.get("title", "")).strip()[:120]
         if not title:
             raise web.HTTPBadRequest(text="กรุณาระบุหัวข้อ")
@@ -326,8 +258,6 @@ async def records_api(request):
     record_id = str(payload.get("id", ""))
     record = next((r for r in records if r.get("id") == record_id), None)
     if request.method == "PUT":
-        if not str(payload.get("image_url", "")).startswith("/uploads/"):
-            raise web.HTTPBadRequest(text="กรุณาแนบรูปภาพใหม่ทุกครั้งก่อนบันทึก")
         if not record:
             raise web.HTTPNotFound(text="ไม่พบรายการ")
         for key, limit in (("title",120),("details",5000),("date",30),("status",40),("amount",40),("image_url",300)):
@@ -355,7 +285,7 @@ async def upload_image(request):
     if not data or len(data) > 5 * 1024 * 1024:
         raise web.HTTPRequestEntityTooLarge(max_size=5*1024*1024, actual_size=len(data))
     filename = secrets.token_hex(16) + extensions[content_type]
-    folder = UPLOADS_DIR
+    folder = os.path.join(BASE_DIR, "dashboard", "uploads")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, filename), "wb") as f:
         f.write(data)
@@ -527,36 +457,18 @@ async def bind_member(request):
         payload = await request.json()
     except (json.JSONDecodeError, ValueError):
         raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
-    name = str(payload.get("name", "")).strip()
-    if not name or len(name) > 60:
-        raise web.HTTPBadRequest(text="กรุณากรอกชื่อตัวเอง 1-60 ตัวอักษร")
+    member_id = str(payload.get("member_id", ""))
+    member = next((m for m in state.get("members", []) if m.get("id") == member_id), None)
+    if not member:
+        raise web.HTTPNotFound(text="ไม่พบชื่อสมาชิก")
     bindings = state.setdefault("member_bindings", {})
     if user["id"] in bindings:
-        raise web.HTTPConflict(text="บัญชี Discord นี้ลงทะเบียนชื่อไว้แล้ว")
-    if any(str(m.get("name", "")).casefold() == name.casefold() for m in state.get("members", [])):
-        raise web.HTTPConflict(text="ชื่อนี้มีผู้ใช้แล้ว กรุณาใช้ชื่ออื่น")
-    member = {"id": uuid.uuid4().hex, "name": name,
-              "created_at": datetime.now(TZ).isoformat()}
-    state.setdefault("members", []).append(member)
-    bindings[user["id"]] = member["id"]
+        raise web.HTTPConflict(text="บัญชี Discord นี้ผูกชื่อสมาชิกไว้แล้ว")
+    if member_id in bindings.values():
+        raise web.HTTPConflict(text="ชื่อนี้ถูกผูกกับบัญชี Discord อื่นแล้ว กรุณาติดต่อแอดมิน")
+    bindings[user["id"]] = member_id
     save_state()
-    return web.json_response({"ok": True, "member": member}, status=201)
-
-
-async def system_reset_api(request):
-    require_admin(request)
-    if request.method != "POST":
-        raise web.HTTPMethodNotAllowed(request.method, ["POST"])
-    try:
-        payload = await request.json()
-    except (json.JSONDecodeError, ValueError):
-        raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
-    if str(payload.get("confirmation", "")) != "RESET ALL":
-        raise web.HTTPBadRequest(text="กรุณายืนยันด้วยคำว่า RESET ALL")
-    reset_system_data()
-    # The administrator can remain signed in; every member must authenticate and register again.
-    DISCORD_SESSIONS.clear()
-    return web.json_response({"ok": True, "message": "รีเซ็ตข้อมูลระบบทั้งหมดแล้ว"})
+    return web.json_response({"ok": True, "member": member})
 
 
 async def member_bindings_api(request):
@@ -578,28 +490,6 @@ async def member_bindings_api(request):
     save_state()
     return web.json_response({"ok": True})
 
-
-async def discord_settings_api(request):
-    if request.method == "GET":
-        require_admin(request)
-        return web.json_response({
-            "notification_channel_id": str(state.get("notification_channel_id") or ""),
-            "mention_role_id": str(state.get("mention_role_id") or ""),
-        })
-    require_admin(request)
-    try:
-        payload = await request.json()
-    except (json.JSONDecodeError, ValueError):
-        raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
-    channel_id = clean_text(payload.get("notification_channel_id"), 30)
-    role_id = clean_text(payload.get("mention_role_id"), 30)
-    for value, label in ((channel_id, "Channel ID"), (role_id, "Role ID")):
-        if value and not value.isdigit():
-            raise web.HTTPBadRequest(text=f"{label} ต้องเป็นตัวเลข Discord ID")
-    state["notification_channel_id"] = channel_id or None
-    state["mention_role_id"] = role_id or None
-    save_state()
-    return web.json_response({"ok": True})
 
 async def dashboard_api(request):
     close_expired_attendance()
@@ -631,24 +521,6 @@ async def members_api(request):
         save_state()
         return web.json_response({"ok": True, "member": member}, status=201)
     member_id = payload.get("id")
-    if request.method == "PATCH":
-        member = next((m for m in state.get("members", []) if m.get("id") == member_id), None)
-        name = str(payload.get("name", "")).strip()
-        if not member:
-            raise web.HTTPNotFound(text="ไม่พบสมาชิก")
-        if not name or len(name) > 60:
-            raise web.HTTPBadRequest(text="กรุณาระบุชื่อสมาชิก 1-60 ตัวอักษร")
-        if any(m.get("id") != member_id and str(m.get("name", "")).casefold() == name.casefold() for m in state.get("members", [])):
-            raise web.HTTPConflict(text="มีสมาชิกชื่อนี้แล้ว")
-        member["name"] = name
-        # Keep historical records consistent with the admin's corrected member name.
-        for records in state.setdefault("attendance", {}).values():
-            if member_id in records: records[member_id]["member_name"] = name
-        for key in ("leave_requests", "payment_submissions", "warehouse_moves"):
-            for row in state.setdefault(key, []):
-                if row.get("member_id") == member_id: row["member_name"] = name
-        save_state()
-        return web.json_response({"ok": True, "member": member})
     before = len(state["members"])
     state["members"] = [m for m in state["members"] if m.get("id") != member_id]
     state["member_bindings"] = {did: mid for did, mid in state.setdefault("member_bindings", {}).items() if mid != member_id}
@@ -784,8 +656,6 @@ async def modules_api(request):
     if request.method == "POST":
         now = datetime.now(TZ).isoformat()
         if kind == "lineups":
-            if not clean_text(payload.get("image_url"), 300).startswith("/uploads/"):
-                raise web.HTTPBadRequest(text="กรุณาแนบรูปภาพทุกครั้งก่อนบันทึกไลน์อัพ")
             house = clean_text(payload.get("house"), 2)
             if house:
                 member_ids = payload.get("member_ids", [])
@@ -818,8 +688,6 @@ async def modules_api(request):
                    "event_id": clean_text(payload.get("event_id"), 200), "details": clean_text(payload.get("details"), 1000),
                    "created_at": now}
         elif kind == "warehouse-items":
-            if not clean_text(payload.get("image_url"), 300).startswith("/uploads/"):
-                raise web.HTTPBadRequest(text="กรุณาแนบรูปภาพทุกครั้งก่อนบันทึกคลัง")
             title = clean_text(payload.get("title"), 120)
             try: quantity = max(0, int(payload.get("quantity", 0)))
             except (TypeError, ValueError): raise web.HTTPBadRequest(text="จำนวนเริ่มต้นไม่ถูกต้อง")
@@ -848,9 +716,6 @@ async def modules_api(request):
             if status not in ("รับแล้ว", "รอตรวจรับ", "ปฏิเสธ"): raise web.HTTPBadRequest(text="สถานะไม่ถูกต้อง")
             row["status"] = status
         elif kind == "warehouse-items":
-            if "quantity" in payload or "title" in payload or "category" in payload:
-                if not clean_text(payload.get("image_url"), 300).startswith("/uploads/"):
-                    raise web.HTTPBadRequest(text="กรุณาแนบรูปภาพใหม่ทุกครั้งก่อนบันทึกคลัง")
             for field, limit in (("title",120),("category",60),("unit",30),("details",1000),("image_url",300)):
                 if field in payload: row[field] = clean_text(payload[field], limit)
             if "quantity" in payload:
@@ -863,8 +728,6 @@ async def modules_api(request):
                         "direction": "เข้า" if delta > 0 else "ออก", "quantity": abs(delta), "note": "ปรับยอดโดยแอดมิน", "created_at": datetime.now(TZ).isoformat()})
                     row["quantity"] = new_qty
         elif kind == "lineups":
-            if not clean_text(payload.get("image_url"), 300).startswith("/uploads/"):
-                raise web.HTTPBadRequest(text="กรุณาแนบรูปภาพใหม่ทุกครั้งก่อนบันทึกไลน์อัพ")
             if "house" in payload or "member_ids" in payload:
                 house = clean_text(payload.get("house", row.get("house","")), 2)
                 member_ids = payload.get("member_ids", row.get("member_ids", []))
@@ -911,7 +774,7 @@ async def warehouse_move_api(request):
     member_id = linked_member_id(user["id"]) if user else None
     member = next((m for m in state.get("members", []) if m.get("id") == member_id), None)
     if not item or not member or qty <= 0 or direction not in ("เข้า", "ออก"):
-        raise web.HTTPBadRequest(text="บัญชี Discord หรือข้อมูลรายการ/ประเภท/จำนวนไม่ถูกต้อง")
+        raise web.HTTPBadRequest(text="กรุณาเลือกสมาชิก รายการ ประเภท และจำนวนให้ถูกต้อง")
     if direction == "ออก" and qty > int(item.get("quantity", 0)):
         raise web.HTTPConflict(text="จำนวนคงเหลือไม่เพียงพอ")
     item["quantity"] = int(item.get("quantity", 0)) + (qty if direction == "เข้า" else -qty)
@@ -949,9 +812,7 @@ async def start_web():
     app.router.add_get("/api/auth/me", auth_me)
     app.router.add_post("/api/member/bind", bind_member)
     app.router.add_route("*", "/api/admin/member-bindings", member_bindings_api)
-    app.router.add_post("/api/admin/system-reset", system_reset_api)
     app.router.add_get("/api/state", dashboard_api)
-    app.router.add_route("*", "/api/admin/discord-settings", discord_settings_api)
     app.router.add_post("/api/admin/login", admin_login)
     app.router.add_post("/api/admin/logout", admin_logout)
     app.router.add_get("/api/admin/me", admin_me)
@@ -963,7 +824,7 @@ async def start_web():
     app.router.add_route("*", "/api/members", members_api)
     app.router.add_post("/api/attendance", attendance_api)
     app.router.add_static("/assets/", assets_dir, show_index=False)
-    uploads_dir = UPLOADS_DIR
+    uploads_dir = os.path.join(dashboard_dir, "uploads")
     os.makedirs(uploads_dir, exist_ok=True)
     app.router.add_static("/uploads/", uploads_dir, show_index=False)
     app.router.add_get("/health", health)
@@ -1155,93 +1016,53 @@ async def reset_schedule(interaction: discord.Interaction):
 
 @tasks.loop(seconds=5)
 async def reminder_loop():
-    """Send durable 3-minute and start notices for every scheduled event."""
-    # Notifications must use the administrator-selected destination and the
-    # configured real UK role. Do not silently fall back to an old command channel.
-    target_channel_id = state.get("notification_channel_id")
-    role_id = state.get("mention_role_id")
-    if not target_channel_id or not role_id:
+    if not state.get("channel_id") or not start_datetime():
         return
-
-    try:
-        channel = bot.get_channel(int(target_channel_id))
-        if channel is None:
-            channel = await bot.fetch_channel(int(target_channel_id))
-    except (ValueError, discord.NotFound, discord.Forbidden, discord.HTTPException):
-        log.exception("Cannot access configured Discord reminder channel ID %r", target_channel_id)
-        return
-
-    guild = getattr(channel, "guild", None)
-    if guild is None:
-        log.error("Configured reminder destination is not a guild channel")
-        return
-    try:
-        role = guild.get_role(int(role_id))
-    except (TypeError, ValueError):
-        role = None
-    if role is None:
-        log.error("Configured @UK role ID %r was not found in the destination server", role_id)
-        return
-    bot_member = getattr(guild, "me", None)
-    if bot_member is not None:
-        permissions = channel.permissions_for(bot_member)
-        if not role.mentionable and not permissions.mention_everyone:
-            log.error("Cannot ping configured role: enable Mentionable for @UK or grant the bot Mention Everyone permission")
+    channel = bot.get_channel(int(state["channel_id"]))
+    if channel is None:
+        try:
+            channel = await bot.fetch_channel(int(state["channel_id"]))
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            log.exception("Cannot access reminder channel")
             return
-
     groups, _ = make_schedule()
     now = datetime.now(TZ)
-
-    # Keep the persisted idempotency ledger bounded without dropping current events.
-    cutoff = now - timedelta(days=7)
-    kept = []
-    for key in state.get("notified", []):
-        try:
-            event_ts = int(key.split(":")[-2])
-            if datetime.fromtimestamp(event_ts, TZ) >= cutoff:
-                kept.append(key)
-        except (ValueError, IndexError, TypeError):
-            kept.append(key)
-    if len(kept) != len(state.get("notified", [])):
-        state["notified"] = kept
-        save_state()
-
+    changed = False
     for name, events in groups.items():
         for event in events:
             seconds = (event - now).total_seconds()
             event_key = f"{name}:{int(event.timestamp())}"
-            mention = f"<@&{role.id}> "
-            allowed_mentions = discord.AllowedMentions(roles=[role])
 
-            # Send once during the 3-minute lead window. A 5-second polling loop
-            # means this window also safely covers normal scheduler jitter/restarts.
-            pre_key = f"{event_key}:3m"
-            if 0 < seconds <= 180 and pre_key not in state["notified"]:
+            # แจ้งเตือนล่วงหน้า 2 นาทีสำหรับทุกหมวดในตารางกิจกรรม
+            pre_key = f"{event_key}:2m"
+            if 0 < seconds <= 120 and pre_key not in state["notified"]:
                 try:
                     await channel.send(
-                        f"{mention}⏳ อีก 3 นาทีจะเริ่มกิจกรรม **{name}** เวลา **{event:%H:%M} น.**",
-                        allowed_mentions=allowed_mentions,
+                        f"⏳ **แจ้งเตือนกิจกรรม**\n"
+                        f"อีก 2 นาทีจะเริ่มกิจกรรม **{name}**\n"
+                        f"🕒 เวลาเริ่ม **{event:%H:%M} น.**\n"
+                        f"🌐 เว็บไซต์: {DASHBOARD_URL}"
                     )
                     state["notified"].append(pre_key)
-                    save_state()  # Persist immediately after each successful send.
-                    log.info("Sent 3-minute reminder: %s at %s", name, event.isoformat())
+                    changed = True
                 except (discord.Forbidden, discord.HTTPException):
-                    log.exception("Failed to send 3-minute reminder for %s", name)
+                    log.exception("Failed to send 2-minute reminder for %s", name)
 
-            # Allow a small recovery window if the 5-second loop or host was delayed.
-            # This avoids silently missing the start notice after a brief reconnect.
+            # แจ้งเมื่อถึงเวลาเริ่มจริงสำหรับทุกกิจกรรมในตาราง
             start_key = f"{event_key}:start"
-            if -30 <= seconds <= 0 and start_key not in state["notified"]:
+            if -15 <= seconds <= 0 and start_key not in state["notified"]:
                 try:
                     await channel.send(
-                        f"{mention}🔔 ถึงเวลาเริ่มกิจกรรม **{name}** แล้ว! เข้าร่วมกิจกรรมได้เลย!\n📢 อย่าลืมไปลงชื่อบนเว็บไซต์ด้วยน้า ❤️",
-                        allowed_mentions=allowed_mentions,
+                        f"🔔 **กิจกรรมเริ่มแล้ว**\n"
+                        f"กิจกรรม **{name}** เริ่มเวลา **{event:%H:%M} น.**\n"
+                        f"🌐 เว็บไซต์: {DASHBOARD_URL}"
                     )
                     state["notified"].append(start_key)
-                    save_state()
-                    log.info("Sent start notice: %s at %s", name, event.isoformat())
+                    changed = True
                 except (discord.Forbidden, discord.HTTPException):
                     log.exception("Failed to send start notice for %s", name)
+    if changed:
+        save_state()
 
 @reminder_loop.before_loop
 async def before_reminders():

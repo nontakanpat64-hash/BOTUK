@@ -6,7 +6,7 @@ Discord game-event schedule bot with a live web dashboard. This is a clean proje
 - Thai Discord slash commands: `/เปิดประเทศ`, `/ตาราง`, `/รอบถัดไป`, `/ตั้งค่ารอบ`, `/รีเซ็ต`
 - Configurable event categories and intervals
 - Five default schedule categories carried over as editable starting values
-- Automatic Discord reminders 3 minutes before each event and at its start, including Airdrop
+- Five-minute reminders in the channel where `/เปิดประเทศ` was used
 - Automatic schedule reset at 06:00 and 18:00 Thailand time
 - Web dashboard at `/`, JSON API at `/api/state`, health endpoint at `/health`
 - One aiohttp web server, started once, bound to `0.0.0.0:$PORT`
@@ -16,16 +16,14 @@ Discord game-event schedule bot with a live web dashboard. This is a clean proje
 2. `pip install -r requirements.txt`
 3. Run `python bot.py`. On the first local run, the program securely asks for your Bot Token (input is hidden) and saves it to `.env`. Later runs do not require entering it again.
 
-## Render (แนะนำให้ Deploy ด้วย Blueprint)
-1. Push ไฟล์และโฟลเดอร์ทั้งหมดใน ZIP ขึ้น GitHub ที่ระดับ root ของ repository
-2. ใน Render เลือก **New > Blueprint** แล้วเลือก repository นี้ เพื่อให้ Render อ่าน `render.yaml`
-3. ใช้แผน **Starter หรือสูงกว่า** เพื่อให้ Web Service ทำงานต่อเนื่องและรองรับ Persistent Disk (Free instance อาจ sleep และไม่มี Persistent Disk)
-4. กรอก Environment Variables ที่ Render ขอ ได้แก่ `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI` และ `ADMIN_PASSWORD`
-5. ตั้ง `DISCORD_REDIRECT_URI` เป็น `https://ชื่อบริการของคุณ.onrender.com/auth/discord/callback` และเพิ่ม URL เดียวกันใน Discord Developer Portal > OAuth2 > Redirects
-6. เชิญบอทเข้าเซิร์ฟเวอร์ด้วย scopes `bot` และ `applications.commands` พร้อมสิทธิ์ View Channel, Send Messages และ Embed Links; ให้บอทมีสิทธิ์ Mention Role หรือเปิด Mentionable ให้ Role `@UK`
-7. เปิด `/health` ต้องได้ `status: ok` และตรวจ `bot_ready: true` หลังบอทเชื่อม Discord สำเร็จ
-
-`render.yaml` จะสร้าง Persistent Disk ที่ `/var/data` และเก็บ `bot_state.json` รวมถึงไฟล์อัปโหลดไว้ที่นั่น เพื่อไม่ให้ข้อมูลหายเมื่อมีการ Deploy ใหม่
+## Render
+1. Push this folder to a new GitHub repository.
+2. Create a Render **Web Service** from that repository.
+3. Build command: `pip install -r requirements.txt`
+4. Start command: `python bot.py`
+5. Add environment variable `DISCORD_BOT_TOKEN` with your bot token (required for hosted services; they cannot securely prompt for interactive input).
+6. In Discord Developer Portal, enable the bot and invite it with `bot` and `applications.commands` scopes. Grant Send Messages and Embed Links permissions.
+7. Open the Render service URL. `/health` should return JSON with status `ok`.
 
 ## Important
 - Slash commands do not require Message Content Intent. This project intentionally does not enable it.
@@ -211,24 +209,11 @@ DISCORD LOGIN REQUIRED (NEW)
   or share it. If a Client Secret or Bot Token was shown publicly, regenerate it.
 
 
-## Login name registration and full system reset (2026-12-18)
-- After Discord OAuth login, every member must enter their own display name before accessing the dashboard. The server validates the name and binds it to that Discord account; the same account cannot register twice and duplicate names are rejected.
-- Admins can use Settings > Reset All to erase members, Discord bindings, attendance, active schedule, module records, warehouse history, and uploaded images. The reset preserves source code, environment configuration, configured schedule intervals, and the Discord notification channel.
-- The supplied project state has been initialized clean: member and activity data and uploaded user images are cleared.
-
-## ตั้งค่าห้องแจ้งเตือนและ Role @UK (จำเป็น)
-1. เข้าสู่ระบบ Dashboard ด้วยบัญชีแอดมิน
-2. ไปที่ **ตั้งค่า > ตั้งค่าแจ้งเตือน Discord**
-3. ใส่ Discord Channel ID ของห้องเป้าหมาย และ Role ID ของ Role `@UK` แล้วกดบันทึก
-4. เปิด Developer Mode ใน Discord เพื่อ Copy ID ได้จากเมนูคลิกขวาที่ห้องและ Role
-5. ให้บอทมีสิทธิ์ View Channel และ Send Messages; เปิด **Mentionable** ให้ Role `@UK` หรือให้บอทมีสิทธิ์ Mention @everyone, @here, and All Roles
-
-ระบบจะไม่ส่งการแจ้งเตือนหากยังไม่ได้ตั้ง Channel ID และ Role ID ที่ถูกต้อง เพื่อป้องกันการส่งผิดห้องหรือส่งข้อความที่ไม่ได้แท็ก Role จริง ทุกข้อความใช้ Role Mention ของ Discord (`<@&ROLE_ID>`) และจำกัด Allowed Mentions ให้แท็กเฉพาะ Role ที่ตั้งไว้
-
-
-## Render Free configuration (December 2026)
-- This free configuration does not attach a Persistent Disk.
-- STATE_PATH uses /tmp/bot_state.json and UPLOADS_DIR uses /tmp/unknown-discord-uploads.
-- The application also falls back to /tmp automatically if a configured data path is not writable.
-- IMPORTANT: Render Free uses ephemeral storage. Schedule state and uploaded files can be lost after restart, redeploy, or instance replacement.
-- Render Free web services can spin down after inactivity. A Discord Gateway bot may disconnect while the service is asleep, so this plan cannot guarantee uninterrupted 24/7 Discord reminders.
+============================================================
+PATCH: EVENT REMINDERS + CLIPBOARD IMAGE PASTE
+============================================================
+- Discord reminders scan every category generated by the active schedule.
+- Sends a reminder 2 minutes before each scheduled event and another message when it starts.
+- Both messages include https://botuk.onrender.com/ after the warning.
+- On image upload fields, click the field to target it, then press Ctrl+V to paste an image from the clipboard.
+- Existing upload buttons and the normal file upload API remain supported. Clipboard images are limited to 5 MB.
