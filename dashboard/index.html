@@ -733,7 +733,7 @@ function renderReports(data){
     const goodsTypes=['ปูน','น้ำมัน','อคิลิค','ซ่อมไฟ','เงินแดง','แท่งสแตนเลส'];
     const latestPrices={};
     for(const type of goodsTypes){const found=weekRows.flatMap(r=>r.goods||[]).find(g=>g.name===type&&Number(g.unit_price)>0);latestPrices[type]=found?Number(found.unit_price):'';}
-    const accountingEditor=data.admin?`<div class="module-editor" style="display:block"><h4>ตั้งราคาประจำสัปดาห์ · เฉพาะแอดมิน</h4><p class="muted">ใส่ราคาทั้ง 6 ชนิดในหน้าเดียว ระบบจะนำราคาไปคำนวณทุกรอบของสัปดาห์นี้ โดยนับสมาชิกจากแท็กอัตโนมัติ</p><div class="structured-form">${goodsTypes.map(type=>`<label>${type} · ราคา/หน่วย<input class="field weekly-price-input" type="text" inputmode="decimal" autocomplete="off" data-week="${escapeHtml(week)}" data-good="${type}" value="${latestPrices[type]}"></label>`).join('')}</div><button class="action-btn" onclick="saveWeeklyPrices(${JSON.stringify(week)})">บันทึกราคาและคำนวณทั้งสัปดาห์</button><p class="muted">${weekRows.length} รอบกิจกรรม · คำนวณยอดขาย เงินเข้าแก๊ง 50% และเงินแบ่งสมาชิกให้ใหม่ทั้งหมด</p></div>`:'';
+    const accountingEditor=data.admin?`<div class="module-editor" style="display:block"><h4>ตั้งราคาประจำสัปดาห์ · เฉพาะแอดมิน</h4><p class="muted">ใส่ราคาทั้ง 6 ชนิดในหน้าเดียว ระบบจะนำราคาไปคำนวณทุกรอบของสัปดาห์นี้ โดยนับสมาชิกจากแท็กอัตโนมัติ</p><div class="structured-form">${goodsTypes.map(type=>`<label>${type} · ราคา/หน่วย<input class="field weekly-price-input" type="text" inputmode="decimal" autocomplete="off" data-week="${escapeHtml(week)}" data-good="${type}" value="${latestPrices[type]}"></label>`).join('')}</div><button class="action-btn" onclick="saveWeeklyPrices(${JSON.stringify(week)})">บันทึกราคาและคำนวณทั้งสัปดาห์</button><p class="muted">${weekRows.length} รอบกิจกรรม · คำนวณยอดขาย เงินเข้าแก๊ง 50% และเงินแบ่งสมาชิกให้ใหม่ทั้งหมด</p><p class="muted" data-price-save-status aria-live="polite">กรอกราคาแล้วกดบันทึกเพื่อคำนวณใหม่</p></div>`:'';
     return `<section class="structured-card"><h3>รายงานส่งของประจำสัปดาห์ · ${escapeHtml(week)}</h3><div class="record-grid"><div class="record-card"><div class="muted">จำนวนรอบกิจกรรม</div><div class="countdown">${info.loops}</div></div><div class="record-card"><div class="muted">ยอดขายรวม</div><div class="countdown">${money(info.gross)}</div></div><div class="record-card"><div class="muted">เงินเข้าแก๊ง</div><div class="countdown">${money(info.gang)}</div></div><div class="record-card"><div class="muted">สมาชิกเข้าร่วมสะสม</div><div class="countdown">${info.attendances} ครั้ง</div></div></div><h3>สรุปแยกตามชนิดของ</h3><table class="member-table"><thead><tr><th>ชนิดของ</th><th>จำนวน</th><th>มูลค่ารวม</th></tr></thead><tbody>${goodsRows||'<tr><td colspan="3">ไม่มีข้อมูล</td></tr>'}</tbody></table><h3>สรุปรายสมาชิก</h3><table class="member-table"><thead><tr><th>สมาชิก</th><th>เข้าร่วม</th><th>เงินแบ่งเฉลี่ย*</th><th>กิจกรรม / ลูป</th></tr></thead><tbody>${rows||'<tr><td colspan="4">ไม่มีสมาชิก</td></tr>'}</tbody></table><p class="muted">*คำนวณจากเงินแบ่งต่อคนของแต่ละรอบที่สมาชิกมีชื่อเข้าร่วม</p>${accountingEditor}</section>`;
   }).join('')||'<div class="empty-small">ยังไม่มีข้อมูลส่งของรายสัปดาห์</div>';
 }
@@ -741,18 +741,36 @@ async function saveWeeklyPrices(week){
   if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
   const types=['ปูน','น้ำมัน','อคิลิค','ซ่อมไฟ','เงินแดง','แท่งสแตนเลส'];
   const inputs=[...document.querySelectorAll('.weekly-price-input')].filter(el=>el.dataset.week===week);
-  const prices={};
-  for(const type of types){const input=inputs.find(el=>el.dataset.good===type);const raw=(input?.value??'').trim();if(raw===''){prices[type]=null;continue;}const value=Number(raw);if(!Number.isFinite(value)||value<0||!Number.isInteger(value)){alert(`กรุณาตรวจสอบราคาของ ${type} (ใส่จำนวนเต็มตั้งแต่ 0 ขึ้นไป)`);input?.focus();return;}prices[type]=value;}
+  const prices={};let entered=0;
+  for(const type of types){
+    const input=inputs.find(el=>el.dataset.good===type);const raw=(input?.value??'').trim();
+    if(raw===''){prices[type]=null;continue;}
+    const value=Number(raw);
+    if(!Number.isFinite(value)||value<0||!Number.isInteger(value)){alert(`กรุณาตรวจสอบราคาของ ${type} (ใส่จำนวนเต็มตั้งแต่ 0 ขึ้นไป)`);input?.focus();return;}
+    prices[type]=value;entered++;
+  }
+  if(!entered){alert('กรุณากรอกราคาอย่างน้อย 1 ชนิดก่อนบันทึก');return;}
   const rows=(latestData.gang_deliveries||[]).filter(r=>(r.week||'ไม่ระบุสัปดาห์')===week);
   if(!rows.length){alert('สัปดาห์นี้ยังไม่มีรายการส่งของ');return;}
-  const updates=rows.filter(r=>(r.goods||[]).some(g=>prices[g.name]!==null&&prices[g.name]!==undefined));
-  if(!updates.length){alert('ยังไม่มีราคาที่กรอกตรงกับรายการของในสัปดาห์นี้');return;}
-  const button=document.activeElement;if(button?.tagName==='BUTTON'){button.disabled=true;button.textContent='กำลังคำนวณ...';}
+  const button=document.activeElement;
+  const status=button?.parentElement?.querySelector('[data-price-save-status]');
+  if(button?.tagName==='BUTTON'){button.disabled=true;button.textContent='กำลังบันทึกและคำนวณ...';}
+  if(status)status.textContent='กำลังบันทึกราคาและคำนวณทุกรอบในสัปดาห์นี้...';
   try{
-    await Promise.all(updates.map(row=>{const goods=(row.goods||[]).map(g=>({name:g.name,quantity:Number(g.quantity),unit_price:prices[g.name]??Number(g.unit_price||0)}));return apiPost(`/api/gang-delivery/${encodeURIComponent(row.id)}/accounting`,{goods});}));
-    await refresh();alert(`บันทึกราคาและคำนวณแล้ว ${updates.length} รอบกิจกรรม`);
-  }catch(e){alert(e.message||'บันทึกไม่สำเร็จ กรุณาลองใหม่');}
-  finally{if(button?.tagName==='BUTTON'){button.disabled=false;button.textContent='บันทึกราคาและคำนวณทั้งสัปดาห์';}}
+    const result=await apiPost('/api/gang-delivery/accounting/weekly',{week,prices});
+    // Fetch a fresh snapshot directly so a concurrent background refresh cannot make this look unchanged.
+    const response=await fetch('/api/state',{cache:'no-store'});
+    if(response.ok){const data=await response.json();render(data);}
+    const message=`บันทึกราคาแล้ว · คำนวณสำเร็จ ${result.updated} รอบกิจกรรม`;
+    if(status)status.textContent=message;
+    alert(message);
+  }catch(e){
+    const message=e.message||'บันทึกไม่สำเร็จ กรุณาลองใหม่';
+    if(status)status.textContent='เกิดข้อผิดพลาด: '+message;
+    alert(message);
+  }finally{
+    if(button?.tagName==='BUTTON'){button.disabled=false;button.textContent='บันทึกราคาและคำนวณทั้งสัปดาห์';}
+  }
 }
 function exportReportCsv(){
   if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}

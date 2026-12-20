@@ -827,6 +827,67 @@ async def gang_delivery_accounting_api(request):
     return web.json_response({"ok": True, "item": row})
 
 
+async def gang_delivery_weekly_accounting_api(request):
+    """Atomically apply administrator-entered prices to every delivery in one week."""
+    require_admin(request)
+    try:
+        payload = await request.json()
+    except (json.JSONDecodeError, ValueError):
+        raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
+    week = str(payload.get("week", ""))
+    prices_payload = payload.get("prices", {})
+    if not week or not isinstance(prices_payload, dict):
+        raise web.HTTPBadRequest(text="กรุณาระบุสัปดาห์และราคาสินค้า")
+    prices = {}
+    allowed = {"ปูน", "น้ำมัน", "อคิลิค", "ซ่อมไฟ", "เงินแดง", "แท่งสแตนเลส"}
+    for name, raw in prices_payload.items():
+        if name not in allowed or raw in (None, ""):
+            continue
+        try:
+            price = int(raw)
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest(text=f"ราคาของ {name} ต้องเป็นจำนวนเต็ม")
+        if price < 0 or price > 1000000000:
+            raise web.HTTPBadRequest(text=f"กรุณาตรวจสอบราคาของ {name}")
+        prices[name] = price
+    if not prices:
+        raise web.HTTPBadRequest(text="กรุณากรอกราคาอย่างน้อย 1 ชนิด")
+
+    rows = [r for r in state.get("gang_deliveries", []) if r.get("week") == week]
+    updated = 0
+    for row in rows:
+        clean_goods = []
+        changed = False
+        for old in row.get("goods", []):
+            name = str(old.get("name", ""))
+            quantity = int(old.get("quantity", 0))
+            unit_price = prices.get(name, int(old.get("unit_price", 0) or 0))
+            if name in prices:
+                changed = True
+            clean_goods.append({"name": name, "quantity": quantity,
+                                "unit_price": unit_price,
+                                "total_price": quantity * unit_price})
+        if not changed:
+            continue
+        player_count = len(row.get("member_ids", []))
+        if player_count < 1:
+            continue
+        gang_percent = float(row.get("gang_percent", 50) or 50)
+        gross_total = sum(g["total_price"] for g in clean_goods)
+        gang_amount = round(gross_total * gang_percent / 100, 2)
+        player_pool = round(gross_total - gang_amount, 2)
+        row.update({"goods": clean_goods, "gross_total": gross_total,
+                    "player_count": player_count, "gang_percent": gang_percent,
+                    "gang_amount": gang_amount, "player_pool": player_pool,
+                    "per_player": round(player_pool / player_count, 2),
+                    "accounting_updated_at": datetime.now(TZ).isoformat()})
+        updated += 1
+    if not updated:
+        raise web.HTTPBadRequest(text="ไม่พบรอบส่งของในสัปดาห์นี้ที่ตรงกับราคาที่กรอก")
+    save_state()
+    return web.json_response({"ok": True, "updated": updated, "week": week})
+
+
 async def event_photo_api(request):
     try:
         payload = await request.json()
@@ -1102,6 +1163,7 @@ async def start_web():
     app.router.add_post("/api/attendance", attendance_api)
     app.router.add_post("/api/gang-delivery", gang_delivery_api)
     app.router.add_post("/api/gang-delivery/{delivery_id}/accounting", gang_delivery_accounting_api)
+    app.router.add_post("/api/gang-delivery/accounting/weekly", gang_delivery_weekly_accounting_api)
     app.router.add_static("/assets/", assets_dir, show_index=False)
     uploads_dir = UPLOADS_DIR
     os.makedirs(uploads_dir, exist_ok=True)

@@ -239,3 +239,9 @@ The former check-in page is repurposed as Gang Delivery. Each loop requires a pa
 
 
 V11: เพิ่มปุ่มสรุปยอดตอนนี้ (ทดลอง) ในหน้ารายงานสำหรับแอดมิน กดดูยอดปัจจุบันได้ตลอดเวลาโดยไม่ปิดรอบสัปดาห์ การตัดยอดอัตโนมัติวันอาทิตย์ 18:00 น. ยังคงเดิม
+
+## V12 – Fix weekly price save
+- Weekly price saving now uses one administrator-only bulk API request for the selected week.
+- The server validates the prices and recalculates all matching delivery loops using tagged attendees.
+- The dashboard shows a saving state and clear success/error feedback, then fetches a fresh report snapshot.
+- Blank price fields keep their existing saved prices; zero remains a valid explicit price.
