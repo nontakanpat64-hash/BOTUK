@@ -236,3 +236,6 @@ DISCORD LOGIN REQUIRED (NEW)
 
 ## Gang Delivery module
 The former check-in page is repurposed as Gang Delivery. Each loop requires a pasted image, at least one attending member, and one or more goods with positive integer quantities (ปูน, น้ำมัน, อคิลิค, ซ่อมไฟ, เงินแดง). Weekly reports summarize loops, member participation, and per-good totals. CSV export is available to admins.
+
+
+V11: เพิ่มปุ่มสรุปยอดตอนนี้ (ทดลอง) ในหน้ารายงานสำหรับแอดมิน กดดูยอดปัจจุบันได้ตลอดเวลาโดยไม่ปิดรอบสัปดาห์ การตัดยอดอัตโนมัติวันอาทิตย์ 18:00 น. ยังคงเดิม

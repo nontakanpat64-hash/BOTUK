@@ -139,7 +139,7 @@ input[type="file"][accept*="image/"].paste-only-input{display:none!important;wid
 <div class="module-editor"><h3>เพิ่ม / แก้ไขรายการ (แอดมิน)</h3><input id="resources-title" placeholder="หัวข้อรายการ"><input id="resources-date" type="text" placeholder="วันที่ / เวลา"><input id="resources-amount" placeholder="จำนวน / มูลค่า (ถ้ามี)"><input id="resources-status" placeholder="สถานะ" value="ปกติ"><textarea id="resources-details" placeholder="รายละเอียด"></textarea><label class="muted">แนบรูป (JPG / PNG / WEBP / GIF ไม่เกิน 5MB)</label><input id="resources-image" type="file" accept="image/*" required><button class="action-btn" onclick="saveModuleRecord('resources')">บันทึกรายการ</button><button class="status-btn" onclick="clearModuleForm('resources')">ล้างฟอร์ม</button><input id="resources-editing" type="hidden"></div>
 <div id="resources-records" class="record-grid"><div class="empty-small">กำลังโหลดข้อมูล...</div></div></div></section>
 <section class="page-panel" id="page-warehouse"><div class="module-panel"><h2>▧ คลังแก๊ง</h2><p>ทะเบียนสิ่งของ · รับเข้า / เบิกออก · คำนวณยอดคงเหลืออัตโนมัติ · เก็บประวัติทุกครั้ง</p><div id="warehouseAdmin" class="module-editor"><h3>เพิ่มสิ่งของเข้าคลัง (แอดมิน)</h3><div class="structured-form"><label>ชื่อสิ่งของ<input id="wh-title" class="field" placeholder="ชื่อสิ่งของ"></label><label>หมวดหมู่<input id="wh-category" class="field" placeholder="อาวุธ / อุปกรณ์ / อื่น ๆ"></label><label>จำนวนเริ่มต้น<input id="wh-qty" class="field" type="number" min="0" value="0"></label><label>หน่วย<input id="wh-unit" class="field" placeholder="ชิ้น / กล่อง / อัน"></label><label>รูปสิ่งของ<input id="wh-image" type="file" accept="image/*" required></label></div><textarea id="wh-details" class="field" placeholder="รายละเอียด"></textarea><button class="action-btn" onclick="createWarehouseItem()">เพิ่มเข้าคลัง</button></div><div id="warehouseList" class="record-grid"></div><div class="section-heading">ประวัติรับเข้า / เบิกออก</div><div id="warehouseHistory" class="record-grid"></div></div></section>
-<section class="page-panel admin-only" id="page-reports"><div class="module-panel"><h2>▥ รายงานส่งของประจำสัปดาห์</h2><p>สรุปจำนวนรอบ ยอดขาย เงินเข้าแก๊ง ของแต่ละชนิด และเงินแบ่งรายสมาชิก</p><div id="reportSummary" class="record-grid"></div>
+<section class="page-panel admin-only" id="page-reports"><div class="module-panel"><h2>▥ รายงานส่งของประจำสัปดาห์</h2><p>สรุปจำนวนรอบ ยอดขาย เงินเข้าแก๊ง ของแต่ละชนิด และเงินแบ่งรายสมาชิก</p><div class="inline-actions"><button class="action-btn" id="summarizeNowBtn" type="button" onclick="refreshWeeklySummaryNow()">สรุปยอดตอนนี้ (ทดลอง)</button><span class="muted" id="summarizeNowStatus">กดสรุปได้ทุกเวลา ไม่ต้องรอวันอาทิตย์ และไม่ปิดรอบสัปดาห์</span></div><div id="reportSummary" class="record-grid"></div>
 <div class="module-editor" id="weeklyCalcAdmin"><h3>ตั้งราคาของ (เฉพาะแอดมิน)</h3><p class="muted">กรอกราคา/หน่วยเท่านั้น ระบบนับจำนวนผู้เล่นจากสมาชิกที่ถูกแท็กในแต่ละลูปให้อัตโนมัติ และแบ่งเข้าแก๊ง 50%</p><div class="structured-card"><b>รอบตัดยอดอัตโนมัติ</b><p>ทุกวันอาทิตย์ เวลา 18:00 น. (Asia/Bangkok, UTC+7)</p><p>เงินเข้าแก๊ง = ยอดขายรวม × 50% · เงินแบ่งต่อคน = ยอดขายรวม × 50% ÷ จำนวนสมาชิกที่ถูกแท็ก</p></div></div>
 <div id="weeklyAttendance"></div><button class="action-btn" onclick="exportReportCsv()">ส่งออก CSV</button></div></section>
 <section class="page-panel" id="page-settings"><div class="module-panel"><h2>⚙ ตั้งค่า</h2><p>จัดเก็บประกาศและค่าตั้งค่าระบบที่แอดมินแก้ไขได้</p>
@@ -684,6 +684,23 @@ function openEventCheckin(category,round){
   const target=cards.find(c=>c.textContent.includes(category+' · รอบ '+round));
   if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
 }
+async function refreshWeeklySummaryNow(){
+  if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
+  const button=document.getElementById('summarizeNowBtn');
+  const status=document.getElementById('summarizeNowStatus');
+  if(button){button.disabled=true;button.textContent='กำลังสรุปข้อมูล...';}
+  if(status)status.textContent='กำลังดึงข้อมูลส่งของล่าสุดและคำนวณรายงาน...';
+  try{
+    await refresh();
+    if(status)status.textContent='อัปเดตรายงานจากข้อมูลล่าสุดแล้ว · รอบสัปดาห์ยังเปิดอยู่ ไม่ได้ปิดยอด';
+  }catch(e){
+    if(status)status.textContent='สรุปไม่สำเร็จ กรุณาลองอีกครั้ง';
+    alert(e.message||'ไม่สามารถสรุปรายงานได้');
+  }finally{
+    if(button){button.disabled=false;button.textContent='สรุปยอดตอนนี้ (ทดลอง)';}
+  }
+}
+
 function renderReports(data){
   const host=document.getElementById('reportSummary');if(!host)return;
   // Do not rebuild report inputs while an administrator is typing. The dashboard
