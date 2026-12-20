@@ -731,14 +731,9 @@ async def gang_delivery_api(request):
         if name not in allowed_goods or name in seen or quantity < 1 or quantity > 1000000:
             raise web.HTTPBadRequest(text="กรุณาตรวจสอบชนิดของและจำนวน (จำนวนต้องมากกว่า 0)")
         seen.add(name)
-        try:
-            unit_price = int(item.get("unit_price", 0))
-        except (TypeError, ValueError):
-            unit_price = -1
-        if unit_price < 0 or unit_price > 1000000000:
-            raise web.HTTPBadRequest(text=f"กรุณาตรวจสอบราคาของ {name}")
-        clean_goods.append({"name": name, "quantity": quantity, "unit_price": unit_price,
-                            "total_price": quantity * unit_price})
+        # Prices are entered later by an administrator in the weekly report.
+        clean_goods.append({"name": name, "quantity": quantity, "unit_price": 0,
+                            "total_price": 0})
     try:
         player_count = int(payload.get("player_count", len(member_ids)))
         gang_percent = float(payload.get("gang_percent", 50))
@@ -767,6 +762,56 @@ async def gang_delivery_api(request):
     state.setdefault("gang_deliveries", []).append(row)
     save_state()
     return web.json_response({"ok": True, "item": row}, status=201)
+
+
+async def gang_delivery_accounting_api(request):
+    """Allow administrators only to set per-loop prices and split settings."""
+    require_admin(request)
+    delivery_id = request.match_info.get("delivery_id", "")
+    try:
+        payload = await request.json()
+    except (json.JSONDecodeError, ValueError):
+        raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
+    row = next((r for r in state.get("gang_deliveries", []) if r.get("id") == delivery_id), None)
+    if not row:
+        raise web.HTTPNotFound(text="ไม่พบรายการส่งของ")
+    goods_payload = payload.get("goods")
+    if not isinstance(goods_payload, list) or len(goods_payload) != len(row.get("goods", [])):
+        raise web.HTTPBadRequest(text="รายการของไม่ตรงกับข้อมูลเดิม")
+    prices = {str(g.get("name")): g for g in goods_payload if isinstance(g, dict)}
+    clean_goods = []
+    for old in row.get("goods", []):
+        item = prices.get(str(old.get("name")))
+        if not item:
+            raise web.HTTPBadRequest(text="ข้อมูลราคาของไม่ครบ")
+        try:
+            unit_price = int(item.get("unit_price"))
+        except (TypeError, ValueError):
+            unit_price = -1
+        if unit_price < 0 or unit_price > 1000000000:
+            raise web.HTTPBadRequest(text=f"กรุณาตรวจสอบราคาของ {old.get('name')}")
+        quantity = int(old.get("quantity", 0))
+        clean_goods.append({"name": old.get("name"), "quantity": quantity,
+                            "unit_price": unit_price, "total_price": quantity * unit_price})
+    try:
+        player_count = int(payload.get("player_count"))
+        gang_percent = float(payload.get("gang_percent"))
+    except (TypeError, ValueError):
+        raise web.HTTPBadRequest(text="จำนวนคนเล่นหรือเปอร์เซ็นต์เข้าแก๊งไม่ถูกต้อง")
+    if player_count < 1 or player_count > 1000:
+        raise web.HTTPBadRequest(text="จำนวนคนเล่นต้องอยู่ระหว่าง 1 ถึง 1000 คน")
+    if not 0 <= gang_percent <= 100:
+        raise web.HTTPBadRequest(text="เปอร์เซ็นต์เข้าแก๊งต้องอยู่ระหว่าง 0 ถึง 100")
+    gross_total = sum(g["total_price"] for g in clean_goods)
+    gang_amount = round(gross_total * gang_percent / 100, 2)
+    player_pool = round(gross_total - gang_amount, 2)
+    row.update({"goods": clean_goods, "gross_total": gross_total,
+                "player_count": player_count, "gang_percent": gang_percent,
+                "gang_amount": gang_amount, "player_pool": player_pool,
+                "per_player": round(player_pool / player_count, 2),
+                "accounting_updated_at": datetime.now(TZ).isoformat()})
+    save_state()
+    return web.json_response({"ok": True, "item": row})
 
 
 async def event_photo_api(request):
@@ -1043,6 +1088,7 @@ async def start_web():
     app.router.add_route("*", "/api/members", members_api)
     app.router.add_post("/api/attendance", attendance_api)
     app.router.add_post("/api/gang-delivery", gang_delivery_api)
+    app.router.add_post("/api/gang-delivery/{delivery_id}/accounting", gang_delivery_accounting_api)
     app.router.add_static("/assets/", assets_dir, show_index=False)
     uploads_dir = UPLOADS_DIR
     os.makedirs(uploads_dir, exist_ok=True)
