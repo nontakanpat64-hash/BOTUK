@@ -86,6 +86,7 @@ def load_state():
             "payment_submissions": data.get("payment_submissions", []),
             "warehouse_items": data.get("warehouse_items", []),
             "warehouse_moves": data.get("warehouse_moves", []),
+            "gang_deliveries": data.get("gang_deliveries", []),
         }
     except (OSError, json.JSONDecodeError, TypeError):
         return {
@@ -95,7 +96,7 @@ def load_state():
             "schedules": DEFAULT_SCHEDULES.copy(),
             "members": [], "member_bindings": {}, "attendance": {}, "records": {}, "event_photos": {},
             "lineups": [], "leave_requests": [], "payment_rooms": [],
-            "payment_submissions": [], "warehouse_items": [], "warehouse_moves": [],
+            "payment_submissions": [], "warehouse_items": [], "warehouse_moves": [], "gang_deliveries": [],
         }
 
 state = load_state()
@@ -123,7 +124,7 @@ def reset_system_data():
         "members": [], "member_bindings": {}, "attendance": {}, "records": {},
         "event_photos": {}, "lineups": [], "leave_requests": [],
         "payment_rooms": [], "payment_submissions": [],
-        "warehouse_items": [], "warehouse_moves": [],
+        "warehouse_items": [], "warehouse_moves": [], "gang_deliveries": [],
     })
     uploads = UPLOADS_DIR
     os.makedirs(uploads, exist_ok=True)
@@ -606,6 +607,7 @@ async def dashboard_api(request):
     data = dashboard_data()
     data["members"] = [{**m, "discord_bound": m.get("id") in state.setdefault("member_bindings", {}).values()} for m in state.get("members", [])]
     data["attendance"] = state.get("attendance", {})
+    data["gang_deliveries"] = state.get("gang_deliveries", [])
     data["admin"] = is_admin(request)
     user = request.get("discord_user") or discord_user(request)
     data["current_member_id"] = linked_member_id(user["id"]) if user else None
@@ -688,6 +690,68 @@ async def attendance_api(request):
                          "updated_at": datetime.now(TZ).isoformat()}
     save_state()
     return web.json_response({"ok": True, "attendance": record})
+
+
+async def gang_delivery_api(request):
+    """Create a gang-goods delivery report with mandatory photo and member attendance."""
+    if request.method != "POST":
+        raise web.HTTPMethodNotAllowed(request.method, ["POST"])
+    try:
+        payload = await request.json()
+    except (json.JSONDecodeError, ValueError):
+        raise web.HTTPBadRequest(text="ข้อมูลไม่ถูกต้อง")
+    user = request.get("discord_user") or discord_user(request)
+    submitter_id = linked_member_id(user["id"]) if user else None
+    submitter = next((m for m in state.get("members", []) if m.get("id") == submitter_id), None)
+    if not submitter:
+        raise web.HTTPForbidden(text="กรุณาผูกบัญชี Discord กับสมาชิกก่อนส่งรายการ")
+    title = clean_text(payload.get("title"), 120)
+    details = clean_text(payload.get("details"), 1000)
+    photo_url = clean_text(payload.get("photo_url"), 300)
+    member_ids = payload.get("member_ids")
+    goods = payload.get("goods")
+    allowed_goods = {"ปูน", "น้ำมัน", "อคิลิค", "ซ่อมไฟ", "เงินแดง"}
+    if not isinstance(goods, list) or not goods:
+        raise web.HTTPBadRequest(text="กรุณาติ๊กเลือกของที่ส่งอย่างน้อย 1 รายการ")
+    clean_goods = []
+    seen_goods = set()
+    for item in goods:
+        if not isinstance(item, dict):
+            raise web.HTTPBadRequest(text="ข้อมูลรายการของไม่ถูกต้อง")
+        name = clean_text(item.get("name"), 40)
+        try:
+            quantity = int(item.get("quantity"))
+        except (TypeError, ValueError):
+            quantity = 0
+        if name not in allowed_goods or name in seen_goods or quantity < 1 or quantity > 1000000:
+            raise web.HTTPBadRequest(text="กรุณาตรวจสอบรายการของและจำนวน (ต้องมากกว่า 0)")
+        seen_goods.add(name)
+        clean_goods.append({"name": name, "quantity": quantity})
+    valid_ids = {m.get("id") for m in state.get("members", [])}
+    if not title:
+        raise web.HTTPBadRequest(text="กรุณากรอกชื่อกิจกรรม / รอบที่ส่งของ")
+    if not photo_url.startswith("/uploads/"):
+        raise web.HTTPBadRequest(text="ต้องแนบรูปหลักฐานด้วย Ctrl+V ก่อนบันทึก")
+    if not isinstance(member_ids, list) or not member_ids or len(set(member_ids)) != len(member_ids) or any(mid not in valid_ids for mid in member_ids):
+        raise web.HTTPBadRequest(text="กรุณาติ๊กสมาชิกที่มาร่วมในลูปอย่างน้อย 1 คน")
+    now = datetime.now(TZ)
+    members_by_id = {m["id"]: m["name"] for m in state.get("members", [])}
+    row = {
+        "id": uuid.uuid4().hex,
+        "title": title,
+        "details": details,
+        "goods": clean_goods,
+        "photo_url": photo_url,
+        "member_ids": member_ids,
+        "member_names": [members_by_id[mid] for mid in member_ids],
+        "submitter_id": submitter_id,
+        "submitter_name": submitter["name"],
+        "created_at": now.isoformat(),
+        "week": now.strftime("%G-W%V"),
+    }
+    state.setdefault("gang_deliveries", []).append(row)
+    save_state()
+    return web.json_response({"ok": True, "item": row}, status=201)
 
 async def event_photo_api(request):
     try:
@@ -962,6 +1026,7 @@ async def start_web():
     app.router.add_post("/api/event-photo", event_photo_api)
     app.router.add_route("*", "/api/members", members_api)
     app.router.add_post("/api/attendance", attendance_api)
+    app.router.add_post("/api/gang-delivery", gang_delivery_api)
     app.router.add_static("/assets/", assets_dir, show_index=False)
     uploads_dir = UPLOADS_DIR
     os.makedirs(uploads_dir, exist_ok=True)

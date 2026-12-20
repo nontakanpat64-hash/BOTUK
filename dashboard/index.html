@@ -89,13 +89,13 @@ input[type="file"][accept*="image/"].paste-only-input{display:none!important;wid
 <div class="audio-controls"><button class="audio-btn" id="audioToggle" type="button">🔊 เปิดเสียงประกาศ</button><button class="audio-btn" id="audioTest" type="button">▶ ทดสอบเสียง</button><span class="audio-status" id="audioStatus">กำลังตรวจหาเสียงภาษาไทย...</span></div>
 <nav class="main-nav" aria-label="เมนูหลัก">
 <button class="nav-btn active" data-page="schedule">▦ ตารางกิจกรรม</button>
-<button class="nav-btn" data-page="checkin">☑ เช็คชื่อ</button>
+<button class="nav-btn" data-page="checkin">📦 ส่งของแก๊ง</button>
 <button class="nav-btn" data-page="lineup">♙ ไลน์อัพ</button>
 <button class="nav-btn" data-page="leave">▣ แจ้งลา</button>
 <button class="nav-btn" data-page="payments">▤ ส่งเงิน / ของ</button>
 <button class="nav-btn" data-page="resources">⬡ ทรัพยากร</button>
 <button class="nav-btn" data-page="warehouse">▧ คลังแก๊ง</button>
-<button class="nav-btn admin-only" data-page="reports">▥ สรุปเช็คชื่อรายสัปดาห์</button>
+<button class="nav-btn" data-page="reports">▥ สรุปส่งของรายสัปดาห์</button>
 <button class="nav-btn" data-page="settings">⚙ ตั้งค่า</button>
 </nav>
 <div class="admin-bar" id="adminBar"><span class="muted" id="adminStatus">โหมดสมาชิก · ดูข้อมูลได้</span><input class="field" id="adminPassword" type="password" placeholder="รหัสผ่านแอดมิน"><button class="action-btn" id="adminLogin" type="button">เข้าสู่ระบบแอดมิน</button><button class="action-btn admin-only" id="adminLogout" type="button">ออกจากระบบแอดมิน</button><button class="action-btn admin-only" id="bindingManager" type="button" onclick="manageBindings()">จัดการบัญชีที่ผูก</button><button class="action-btn" id="discordLogout" type="button" onclick="discordLogout()">ออกจาก Discord</button></div>
@@ -103,10 +103,32 @@ input[type="file"][accept*="image/"].paste-only-input{display:none!important;wid
 <section class="page-panel active" id="page-schedule">
 <div class="module-panel"><h2>▦ ตารางกิจกรรม</h2><p>ตารางเวลาจริงจาก Discord Bot · อัปเดตอัตโนมัติทุก 5 วินาที</p><div class="summary"><div class="pill">เวลาเปิดประเทศ <b id="scheduleStart">—</b></div><div class="pill">รีเซ็ตรอบถัดไป <b id="scheduleReset">—</b></div></div><div class="grid" id="cards"><div class="empty">กำลังโหลดตารางเวลา...</div></div></div>
 </section>
-<section class="page-panel" id="page-checkin"><div class="module-panel"><h2>☑ เช็คชื่อสมาชิกตามเวลากิจกรรม</h2><p>กิจกรรมทั้งหมด · ลงชื่อได้ตั้งแต่เวลาเริ่มกิจกรรมจนถึง 10 นาทีหลังเริ่ม · ผู้ที่ลงชื่อแล้วจะหายจากรายชื่อ และผู้ที่ไม่ลงชื่อจะถูกบันทึกว่าขาดอัตโนมัติ</p>
-<div class="checkin-toolbar admin-editor"><input class="field" id="memberName" maxlength="60" placeholder="ชื่อสมาชิกใหม่"><button class="action-btn" id="addMemberBtn" type="button">＋ เพิ่มสมาชิก</button><span class="muted">เฉพาะแอดมิน</span></div><div class="checkin-toolbar"><span class="muted" id="memberCount">สมาชิก 0 คน</span></div>
-<div id="checkinEvents"><div class="empty-small">กำลังโหลดกิจกรรม...</div></div>
-<div class="section-heading">MEMBER ROSTER</div><div id="memberRoster"></div></div></section>
+<section class="page-panel" id="page-checkin"><div class="module-panel">
+<h2>📦 ส่งของแก๊ง</h2>
+<p>บันทึกการส่งของในแต่ละลูป · ต้องแนบรูปหลักฐานด้วย Ctrl+V และติ๊กสมาชิกที่มาร่วมในลูปก่อนบันทึก</p>
+<div class="structured-card">
+  <h3>ส่งรายการของแก๊ง</h3>
+  <div class="structured-form">
+    <label>กิจกรรม / ลูป<input class="field" id="delivery-title" maxlength="120" placeholder="เช่น ลูปกล่อง ALL รอบ 1" required></label>
+    <label>รายละเอียด<input class="field" id="delivery-details" maxlength="1000" placeholder="รายการของ / จำนวน / หมายเหตุ"></label>
+  </div>
+  <h3>รายการของที่ส่ง <span class="muted">(ติ๊กเลือกและใส่จำนวน · บังคับ)</span></h3>
+  <div id="deliveryGoods" class="member-pick-grid">
+    <label class="member-pick"><input type="checkbox" value="ปูน"><span>ปูน</span><input class="field goods-qty" type="number" min="1" step="1" placeholder="จำนวน" disabled></label>
+    <label class="member-pick"><input type="checkbox" value="น้ำมัน"><span>น้ำมัน</span><input class="field goods-qty" type="number" min="1" step="1" placeholder="จำนวน" disabled></label>
+    <label class="member-pick"><input type="checkbox" value="อคิลิค"><span>อคิลิค</span><input class="field goods-qty" type="number" min="1" step="1" placeholder="จำนวน" disabled></label>
+    <label class="member-pick"><input type="checkbox" value="ซ่อมไฟ"><span>ซ่อมไฟ</span><input class="field goods-qty" type="number" min="1" step="1" placeholder="จำนวน" disabled></label>
+    <label class="member-pick"><input type="checkbox" value="เงินแดง"><span>เงินแดง</span><input class="field goods-qty" type="number" min="1" step="1" placeholder="จำนวน" disabled></label>
+  </div>
+  <h3>สมาชิกที่มาในลูป <span class="muted">(เลือกได้หลายคน · บังคับ)</span></h3>
+  <div id="deliveryMembers" class="member-pick-grid"></div>
+  <label class="muted">รูปหลักฐานการส่งของ (บังคับ)</label>
+  <input type="file" id="delivery-photo" accept="image/*" required>
+  <button class="action-btn" id="submitDelivery" type="button">บันทึกการส่งของ</button>
+</div>
+<div class="section-heading">ประวัติการส่งของ</div>
+<div id="deliveryHistory" class="record-grid"></div>
+</div></section>
 <section class="page-panel" id="page-lineup"><div class="module-panel"><h2>♙ จัดไลน์อัพ</h2><p>จัดสมาชิกแยกเป็นบ้าน 1–6 บ้านละไม่เกิน 5 คน รวมรองรับ 30 คน</p><div id="lineupAdmin" class="module-editor"><h3>จัดสมาชิกเข้าบ้าน (แอดมิน)</h3><div class="structured-form"><label>เลือกบ้าน<select id="lu-house" class="field"><option value="1">บ้าน 1</option><option value="2">บ้าน 2</option><option value="3">บ้าน 3</option><option value="4">บ้าน 4</option><option value="5">บ้าน 5</option><option value="6">บ้าน 6</option></select></label><label>ชื่อชุดบ้าน<input id="lu-title" class="field" placeholder="เช่น UNKNOWN GANG"></label></div><div class="lineup-builder"><div><h3>สมาชิก · เลือกได้สูงสุด 5 คน</h3><input id="lu-search" class="field" placeholder="ค้นหาสมาชิก"><div id="lu-members" class="member-pick-grid"></div></div><aside class="record-card"><h3>สรุปบ้าน</h3><div id="lu-selection">เลือกสมาชิกได้ไม่เกิน 5 คน</div><button class="action-btn" onclick="saveLineup()">บันทึกบ้าน</button></aside></div></div><div id="lineupList" class="record-grid"></div></div></section>
 <section class="page-panel" id="page-leave"><div class="module-panel"><h2>▣ แจ้งลา</h2><p>สมาชิกส่งคำขอลาได้โดยไม่ต้องระบุกิจกรรม · แอดมินตรวจสอบและอนุมัติ</p><div class="module-editor" style="display:block"><h3>ส่งคำขอลา</h3><div class="structured-form"><div class="muted">ผู้ส่ง: บัญชี Discord ที่เข้าสู่ระบบ</div><label>ตั้งแต่วันที่<input id="leave-start" class="field" type="date"></label><label>ถึงวันที่<input id="leave-end" class="field" type="date"></label></div><label>เหตุผล<textarea id="leave-reason" class="field" placeholder="ระบุเหตุผลการลา"></textarea></label><button class="action-btn" onclick="submitLeave()">ส่งคำขอลา</button></div><div class="section-heading">รายการแจ้งลา</div><div id="leaveList" class="record-grid"></div></div></section>
 <section class="page-panel" id="page-payments"><div class="module-panel"><h2>▤ ห้องส่งเงิน / ส่งของ</h2><p>แอดมินสร้างรายการและกำหนดส่ง · สมาชิกส่งยอดและแนบหลักฐาน · แอดมินตรวจรับ</p><div id="paymentAdmin" class="module-editor"><h3>สร้างห้องส่งเงิน / ส่งของ (แอดมิน)</h3><div class="structured-form"><label>ชื่อรายการ<input id="pay-title" class="field" placeholder="เช่น ค่าบ้านสัปดาห์นี้"></label><label>ประเภท<select id="pay-type" class="field"><option>ส่งเงิน</option><option>ส่งของ</option></select></label><label>ยอด / รายการ<input id="pay-amount" class="field" placeholder="เช่น คนละ 5,000 หรือ ปืน 2"></label><label>กำหนดส่ง<input id="pay-due" class="field" type="date"></label><label>กิจกรรมที่เกี่ยวข้อง<select id="pay-event" class="field"></select></label></div><textarea id="pay-details" class="field" placeholder="รายละเอียด / วิธีส่ง"></textarea><button class="action-btn" onclick="createPaymentRoom()">สร้างห้อง</button></div><div class="module-editor" style="display:block"><h3>ส่งหลักฐาน</h3><div class="structured-form"><div class="muted">ผู้ส่ง: บัญชี Discord ที่เข้าสู่ระบบ</div><label>ห้องรายการ<select id="pay-room" class="field"></select></label><label>จำนวน / รายละเอียด<input id="pay-submit-amount" class="field" placeholder="ยอดเงินหรือจำนวนของ"></label><label>แนบรูปหลักฐาน<input id="pay-proof" type="file" accept="image/*" required></label></div><input id="pay-note" class="field" placeholder="หมายเหตุ (ถ้ามี)"><button class="action-btn" onclick="submitPayment()">ส่งหลักฐาน</button></div><div class="section-heading">ห้องรายการและหลักฐาน</div><div id="paymentList" class="record-grid"></div></div></section>
@@ -114,7 +136,7 @@ input[type="file"][accept*="image/"].paste-only-input{display:none!important;wid
 <div class="module-editor"><h3>เพิ่ม / แก้ไขรายการ (แอดมิน)</h3><input id="resources-title" placeholder="หัวข้อรายการ"><input id="resources-date" type="text" placeholder="วันที่ / เวลา"><input id="resources-amount" placeholder="จำนวน / มูลค่า (ถ้ามี)"><input id="resources-status" placeholder="สถานะ" value="ปกติ"><textarea id="resources-details" placeholder="รายละเอียด"></textarea><label class="muted">แนบรูป (JPG / PNG / WEBP / GIF ไม่เกิน 5MB)</label><input id="resources-image" type="file" accept="image/*" required><button class="action-btn" onclick="saveModuleRecord('resources')">บันทึกรายการ</button><button class="status-btn" onclick="clearModuleForm('resources')">ล้างฟอร์ม</button><input id="resources-editing" type="hidden"></div>
 <div id="resources-records" class="record-grid"><div class="empty-small">กำลังโหลดข้อมูล...</div></div></div></section>
 <section class="page-panel" id="page-warehouse"><div class="module-panel"><h2>▧ คลังแก๊ง</h2><p>ทะเบียนสิ่งของ · รับเข้า / เบิกออก · คำนวณยอดคงเหลืออัตโนมัติ · เก็บประวัติทุกครั้ง</p><div id="warehouseAdmin" class="module-editor"><h3>เพิ่มสิ่งของเข้าคลัง (แอดมิน)</h3><div class="structured-form"><label>ชื่อสิ่งของ<input id="wh-title" class="field" placeholder="ชื่อสิ่งของ"></label><label>หมวดหมู่<input id="wh-category" class="field" placeholder="อาวุธ / อุปกรณ์ / อื่น ๆ"></label><label>จำนวนเริ่มต้น<input id="wh-qty" class="field" type="number" min="0" value="0"></label><label>หน่วย<input id="wh-unit" class="field" placeholder="ชิ้น / กล่อง / อัน"></label><label>รูปสิ่งของ<input id="wh-image" type="file" accept="image/*" required></label></div><textarea id="wh-details" class="field" placeholder="รายละเอียด"></textarea><button class="action-btn" onclick="createWarehouseItem()">เพิ่มเข้าคลัง</button></div><div id="warehouseList" class="record-grid"></div><div class="section-heading">ประวัติรับเข้า / เบิกออก</div><div id="warehouseHistory" class="record-grid"></div></div></section>
-<section class="page-panel admin-only" id="page-reports"><div class="module-panel"><h2>▥ สรุปเช็คชื่อรายสัปดาห์ (แอดมิน)</h2><p>แสดงสถานะรายสมาชิก แยกตามสัปดาห์</p><div id="reportSummary" class="record-grid"></div><div id="weeklyAttendance"></div><button class="action-btn" onclick="exportReportCsv()">ส่งออก CSV</button></div></section>
+<section class="page-panel" id="page-reports"><div class="module-panel"><h2>▥ สรุปส่งของรายสัปดาห์ (แอดมิน)</h2><p>แสดงสถานะรายสมาชิก แยกตามสัปดาห์</p><div id="reportSummary" class="record-grid"></div><div id="weeklyAttendance"></div><button class="action-btn" onclick="exportReportCsv()">ส่งออก CSV</button></div></section>
 <section class="page-panel" id="page-settings"><div class="module-panel"><h2>⚙ ตั้งค่า</h2><p>จัดเก็บประกาศและค่าตั้งค่าระบบที่แอดมินแก้ไขได้</p>
 <div class="module-editor"><h3>เพิ่ม / แก้ไขรายการ (แอดมิน)</h3><input id="settings-title" placeholder="หัวข้อรายการ"><input id="settings-date" type="text" placeholder="วันที่ / เวลา"><input id="settings-amount" placeholder="จำนวน / มูลค่า (ถ้ามี)"><input id="settings-status" placeholder="สถานะ" value="ปกติ"><textarea id="settings-details" placeholder="รายละเอียด"></textarea><label class="muted">แนบรูป (JPG / PNG / WEBP / GIF ไม่เกิน 5MB)</label><input id="settings-image" type="file" accept="image/*" required><button class="action-btn" onclick="saveModuleRecord('settings')">บันทึกรายการ</button><button class="status-btn" onclick="clearModuleForm('settings')">ล้างฟอร์ม</button><input id="settings-editing" type="hidden"></div>
 <div id="settings-records" class="record-grid"><div class="empty-small">กำลังโหลดข้อมูล...</div></div>
@@ -380,29 +402,58 @@ async function setAttendance(eventId,memberId,status){
   try{await apiPost('/api/attendance',{event_id:eventId,member_id:memberId,status});await refresh();}
   catch(e){alert(e.message);}
 }
-function renderCheckin(data){
-  const members=data.members||[];const attendance=data.attendance||{};
-  document.getElementById('memberCount').textContent=`สมาชิก ${members.length} คน`;
-  document.getElementById('memberRoster').innerHTML=members.length?`<table class="member-table"><thead><tr><th>สมาชิก</th><th>จัดการ</th></tr></thead><tbody>${members.map(m=>`<tr><td>${escapeHtml(m.name)}</td><td>${data.admin?`<button class="status-btn" onclick="renameMember('${m.id}')">แก้ไขชื่อ</button> <button class="status-btn danger" onclick="removeMember('${m.id}')">ลบ</button>`:'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-small">ยังไม่มีสมาชิก · เพิ่มรายชื่อด้านบนก่อนเริ่มเช็คชื่อ</div>';
-  const now=Number(data.now_timestamp||Date.now()/1000);const visible=[];
-  // Show the event only from its scheduled start until 10 minutes afterwards.
-  for(const cat of (data.categories||[]))for(const ev of (cat.events||[])){
-    const delta=now-Number(ev.timestamp);
-    if(delta < 0 || delta > 600) continue;
-    const open=delta>=0&&delta<=600;
-    visible.push({name:cat.name,round:ev.round,time:ev.time,timestamp:Number(ev.timestamp),event_id:ev.event_id||`${cat.name}|${ev.timestamp}`,open,remaining:600-delta,untilStart:false});
+document.querySelectorAll('#deliveryGoods input[type="checkbox"]').forEach(box=>box.addEventListener('change',()=>{
+  const qty=box.closest('label').querySelector('.goods-qty');
+  qty.disabled=!box.checked;
+  if(!box.checked)qty.value='';
+  else qty.focus();
+}));
+function selectedDeliveryGoods(){
+  const goods=[];
+  for(const label of document.querySelectorAll('#deliveryGoods label')){
+    const check=label.querySelector('input[type="checkbox"]');
+    if(!check?.checked)continue;
+    const quantity=Number(label.querySelector('.goods-qty')?.value);
+    if(!Number.isInteger(quantity)||quantity<1)throw new Error(`กรุณาใส่จำนวนของ ${check.value} ให้ถูกต้อง`);
+    goods.push({name:check.value,quantity});
   }
-  const host=document.getElementById('checkinEvents');
-  if(!visible.length){host.innerHTML='<div class="empty-small">ยังไม่ถึงเวลาเช็คชื่อรอบถัดไป · ระบบจะแสดงกิจกรรมเมื่อถึงเวลาเริ่ม และปิดหลังจากนั้น 10 นาที</div>';return;}
-  host.innerHTML=visible.sort((a,b)=>a.timestamp-b.timestamp).map(ev=>{
-    const records=attendance[ev.event_id]||{};const marked=Object.keys(records).length;
-    const pendingMembers=members.filter(m=>m.id===data.current_member_id&&!records[m.id]);
-    const stateText=`เปิดให้ลงชื่อ · เหลือเวลา ${fmtDuration(ev.remaining)} ก่อนปิดรอบ`;
-    const evidence=`<div class="checkin-toolbar"><label class="muted">แนบรูปกิจกรรม / หลักฐาน</label><input type="file" accept="image/*" required id="evidence-${ev.timestamp}"><button class="status-btn" onclick="attachEventEvidence('${escapeHtml(ev.event_id)}',${ev.timestamp})">อัปโหลดรูป</button>${data.event_photos?.[ev.event_id]?`<a class="muted" href="${escapeHtml(data.event_photos[ev.event_id])}" target="_blank" rel="noopener">ดูรูปกิจกรรม</a>`:''}</div>`;
-    const self=members.find(m=>m.id===data.current_member_id);const memberRows=data.admin?`<table class="member-table"><thead><tr><th>สมาชิก</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>${members.map(m=>{const rec=records[m.id];return `<tr><td>${escapeHtml(m.name)}</td><td>${rec?escapeHtml(rec.status):'ยังไม่ลงชื่อ'}</td><td><button class="status-btn danger" onclick="removeMember('${m.id}')">ลบสมาชิก</button></td></tr>`;}).join('')}</tbody></table>`:(pendingMembers.length?`<table class="member-table"><thead><tr><th>บัญชีของคุณ</th><th>ดำเนินการ</th></tr></thead><tbody>${pendingMembers.map(m=>`<tr><td>${escapeHtml(m.name)}</td><td><button class="status-btn" ${ev.open?'':'disabled'} onclick="setAttendance('${escapeHtml(ev.event_id)}','${m.id}','มา')">ลงชื่อ</button></td></tr>`).join('')}</tbody></table>`:(self?'<div class="empty-small">คุณลงชื่อกิจกรรมนี้แล้ว</div>':'<div class="empty-small">บัญชีนี้ยังไม่ได้ผูกกับสมาชิก</div>'));
-    return `<div class="event-check-card ready"><div class="event-check-head"><h3>● ${escapeHtml(ev.name)} · รอบ ${ev.round}</h3><span class="muted">เริ่ม ${escapeHtml(ev.time)} น. · เช็คแล้ว ${marked}/${members.length}</span></div><p class="muted">${stateText}</p>${evidence}${memberRows}</div>`;
-  }).join('');
+  if(!goods.length)throw new Error('กรุณาติ๊กเลือกของที่ส่งอย่างน้อย 1 รายการ');
+  return goods;
 }
+function renderCheckin(data){
+  const members=data.members||[];
+  const picker=document.getElementById('deliveryMembers');
+  if(picker){
+    const selected=new Set(Array.from(picker.querySelectorAll('input:checked')).map(x=>x.value));
+    picker.innerHTML=members.map(m=>`<label class="member-pick"><input type="checkbox" value="${escapeHtml(m.id)}" ${selected.has(m.id)?'checked':''}><span>${escapeHtml(m.name)}</span></label>`).join('')||'<div class="empty-small">ยังไม่มีสมาชิกในระบบ</div>';
+  }
+  const history=document.getElementById('deliveryHistory');
+  const rows=(data.gang_deliveries||[]).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  if(history) history.innerHTML=rows.map(r=>`<article class="record-card"><h3>${escapeHtml(r.title)}</h3><p class="muted">${escapeHtml(new Date(r.created_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}))} · ส่งโดย ${escapeHtml(r.submitter_name||'สมาชิก')}</p><p>${escapeHtml(r.details||'')}</p><p><b>ของที่ส่ง:</b> ${escapeHtml((r.goods||[]).map(g=>`${g.name} ${g.quantity}`).join(' · ')||'—')}</p><p><b>สมาชิกในลูป (${(r.member_names||[]).length}):</b> ${escapeHtml((r.member_names||[]).join(', '))}</p>${r.photo_url?`<a href="${escapeHtml(r.photo_url)}" target="_blank" rel="noopener"><img class="evidence" src="${escapeHtml(r.photo_url)}" alt="หลักฐานส่งของ"></a>`:''}</article>`).join('')||'<div class="empty-small">ยังไม่มีประวัติการส่งของ</div>';
+}
+async function submitGangDelivery(){
+  const title=document.getElementById('delivery-title').value.trim();
+  const details=document.getElementById('delivery-details').value.trim();
+  const member_ids=Array.from(document.querySelectorAll('#deliveryMembers input:checked')).map(x=>x.value);
+  let goods;
+  try{goods=selectedDeliveryGoods();}catch(e){alert(e.message);return;}
+  if(!title){alert('กรุณากรอกชื่อกิจกรรม / ลูป');return;}
+  if(!member_ids.length){alert('กรุณาติ๊กสมาชิกที่มาในลูปอย่างน้อย 1 คน');return;}
+  try{
+    const photo_url=await uploadSelectedImage('delivery-photo');
+    await apiPost('/api/gang-delivery',{title,details,member_ids,goods,photo_url});
+    document.getElementById('delivery-title').value='';
+    document.getElementById('delivery-details').value='';
+    document.getElementById('delivery-photo').value='';
+    document.querySelectorAll('#deliveryGoods input[type="checkbox"]').forEach(x=>{x.checked=false;x.closest('label').querySelector('.goods-qty').value='';x.closest('label').querySelector('.goods-qty').disabled=true;});
+    document.querySelectorAll('#deliveryMembers input:checked').forEach(x=>x.checked=false);
+    const zone=document.getElementById('delivery-photo').nextElementSibling;
+    if(zone?.classList.contains('paste-image-zone'))zone.textContent='คลิกพื้นที่นี้ แล้วกด Ctrl+V เพื่อแนบรูปภาพ (ไม่ต้องเลือกไฟล์)';
+    await refresh();
+    alert('บันทึกการส่งของแก๊งเรียบร้อยแล้ว');
+  }catch(e){alert(e.message);}
+}
+document.getElementById('submitDelivery').addEventListener('click',submitGangDelivery);
 document.getElementById('addMemberBtn').addEventListener('click',addMember);
 document.getElementById('memberName').addEventListener('keydown',e=>{if(e.key==='Enter')addMember();});
 const pad=n=>String(n).padStart(2,'0');
@@ -424,7 +475,7 @@ function render(data){
 
   document.getElementById('scheduleStart').textContent=data.start_time?`${data.start_time} น. · ${data.start_date}`:'ยังไม่ได้ตั้งค่า';
   document.getElementById('scheduleReset').textContent=data.reset_label||'—';
-  const checkinSignature=JSON.stringify({members:data.members||[],attendance:data.attendance||{},event_photos:data.event_photos||{},
+  const checkinSignature=JSON.stringify({members:data.members||[],gang_deliveries:data.gang_deliveries||[],
     events:(data.categories||[]).flatMap(c=>(c.events||[]).map(e=>`${c.name}|${e.timestamp}`)),visible:(data.categories||[]).flatMap(c=>(c.events||[]).filter(e=>data.now_timestamp>=e.timestamp&&data.now_timestamp<=e.timestamp+600).map(e=>`${c.name}|${e.timestamp}`))});
   if(checkinSignature!==lastCheckinSignature){lastCheckinSignature=checkinSignature;renderCheckin(data);}
   document.body.classList.toggle('admin-on',Boolean(data.admin));
@@ -632,29 +683,45 @@ function openEventCheckin(category,round){
 }
 function renderReports(data){
   const host=document.getElementById('reportSummary');if(!host)return;
-  const attendance=data.attendance||{};let present=0,leave=0,absent=0,total=0;
+  const deliveries=data.gang_deliveries||[];
   const weeks={};
-  const isoWeek=(date)=>{const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const yearStart=new Date(Date.UTC(d.getUTCFullYear(),0,1));const week=Math.ceil((((d-yearStart)/86400000)+1)/7);return `${d.getUTCFullYear()}-W${String(week).padStart(2,'0')}`;};
-  for(const [eventId,records] of Object.entries(attendance)){
-    const ts=Number(eventId.split('|').pop());const date=new Date(ts*1000);const week=Number.isFinite(ts)?isoWeek(date):'ไม่ระบุสัปดาห์';
-    weeks[week]??={};
-    for(const [memberId,rec] of Object.entries(records)){total++;if(rec.status==='มา')present++;else if(rec.status==='ลา')leave++;else if(rec.status==='ขาด')absent++;weeks[week][memberId]={name:rec.member_name||memberId,status:rec.status||'—'};}
+  for(const row of deliveries){
+    const week=row.week||'ไม่ระบุสัปดาห์';
+    weeks[week]??={loops:0,members:{},goods:{}};
+    weeks[week].loops++;
+    for(const item of (row.goods||[])){weeks[week].goods[item.name]=(weeks[week].goods[item.name]||0)+Number(item.quantity||0);}
+    for(const mid of (row.member_ids||[])){
+      const name=(row.member_names||[])[(row.member_ids||[]).indexOf(mid)]||mid;
+      weeks[week].members[mid]??={name,count:0,loops:[]};
+      weeks[week].members[mid].count++;
+      weeks[week].members[mid].loops.push(row.title);
+    }
   }
-  host.innerHTML=[['สมาชิก',String((data.members||[]).length)],['บันทึกเช็คชื่อ',String(total)],['มา',String(present)],['ลา',String(leave)],['ขาด',String(absent)]].map(([k,v])=>`<div class="record-card"><div class="muted">${k}</div><div class="countdown">${v}</div></div>`).join('');
+  const allMembers=data.members||[];
+  const totalMemberAppearances=deliveries.reduce((n,r)=>n+(r.member_ids||[]).length,0);
+  host.innerHTML=[['รายการส่งของทั้งหมด',String(deliveries.length)],['จำนวนสมาชิกที่เข้าร่วมสะสม',String(totalMemberAppearances)],['สัปดาห์ที่มีข้อมูล',String(Object.keys(weeks).length)]].map(([k,v])=>`<div class="record-card"><div class="muted">${k}</div><div class="countdown">${v}</div></div>`).join('');
   const weekly=document.getElementById('weeklyAttendance');if(!weekly)return;
-  const memberRows=(data.members||[]).map(m=>m);
   const keys=Object.keys(weeks).sort().reverse();
-  weekly.innerHTML=keys.map(week=>{const rows=memberRows.map(m=>{const r=weeks[week][m.id];return `<tr><td>${escapeHtml(m.name)}</td><td>${r?escapeHtml(r.status):'ไม่มีข้อมูล'}</td></tr>`;}).join('');return `<section class="structured-card"><h3>${escapeHtml(week)}</h3><table class="member-table"><thead><tr><th>สมาชิก</th><th>สถานะ</th></tr></thead><tbody>${rows||'<tr><td colspan="2">ไม่มีข้อมูล</td></tr>'}</tbody></table></section>`;}).join('')||'<div class="empty-small">ยังไม่มีข้อมูลเช็คชื่อรายสัปดาห์</div>';
+  weekly.innerHTML=keys.map(week=>{
+    const info=weeks[week];
+    const rows=allMembers.map(m=>{
+      const rec=info.members[m.id];
+      return `<tr><td>${escapeHtml(m.name)}</td><td>${rec?rec.count:0}</td><td>${rec?escapeHtml(rec.loops.join(', ')):'—'}</td></tr>`;
+    }).join('');
+    const goodsSummary=Object.entries(info.goods).map(([name,qty])=>`${escapeHtml(name)} ${qty}`).join(' · ')||'ไม่มีข้อมูลรายการของ';
+    return `<section class="structured-card"><h3>${escapeHtml(week)} · ${info.loops} ลูป</h3><p><b>ยอดรวมของที่ส่ง:</b> ${goodsSummary}</p><table class="member-table"><thead><tr><th>สมาชิก</th><th>มาร่วมกี่ลูป</th><th>รายการ / ลูป</th></tr></thead><tbody>${rows||'<tr><td colspan="3">ไม่มีสมาชิก</td></tr>'}</tbody></table></section>`;
+  }).join('')||'<div class="empty-small">ยังไม่มีข้อมูลส่งของรายสัปดาห์</div>';
 }
 
 function exportReportCsv(){
   if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
-  const rows=[['กิจกรรม','สมาชิก','สถานะ','เวลาอัปเดต','รูปหลักฐาน']];
-  for(const [eventId,records] of Object.entries(latestData?.attendance||{}))for(const rec of Object.values(records))rows.push([eventId,rec.member_name,rec.status,rec.updated_at,rec.photo_url||'']);
+  const rows=[['สัปดาห์','กิจกรรม / ลูป','ผู้ส่ง','สมาชิกที่มา','ของที่ส่งและจำนวน','รายละเอียด','รูปหลักฐาน','วันที่ส่ง']];
+  for(const r of (latestData.gang_deliveries||[]))rows.push([r.week,r.title,r.submitter_name,(r.member_names||[]).join(', '),(r.goods||[]).map(g=>`${g.name} ${g.quantity}`).join(' / '),r.details,r.photo_url,r.created_at]);
   const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='unknown-attendance.csv';a.click();URL.revokeObjectURL(a.href);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='unknown-gang-deliveries-weekly.csv';a.click();URL.revokeObjectURL(a.href);
 }
-document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.page==='reports'&&!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.page-panel').forEach(panel=>panel.classList.toggle('active',panel.id===`page-${btn.dataset.page}`));}));
+
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.page-panel').forEach(panel=>panel.classList.toggle('active',panel.id===`page-${btn.dataset.page}`));}));
 // Discord login is required before the dashboard initializes.
 let authInitialized=false;
 async function initDiscordAuth(){

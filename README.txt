@@ -232,3 +232,15 @@ DISCORD LOGIN REQUIRED (NEW)
 - The application also falls back to /tmp automatically if a configured data path is not writable.
 - IMPORTANT: Render Free uses ephemeral storage. Schedule state and uploaded files can be lost after restart, redeploy, or instance replacement.
 - Render Free web services can spin down after inactivity. A Discord Gateway bot may disconnect while the service is asleep, so this plan cannot guarantee uninterrupted 24/7 Discord reminders.
+
+
+## ระบบส่งของแก๊ง (2026-12-20)
+- เมนูเช็คชื่อเปลี่ยนเป็นส่งของแก๊ง
+- ต้องแนบรูปหลักฐานด้วย Ctrl+V และเลือกสมาชิกที่มาร่วมในลูปอย่างน้อย 1 คน
+- เก็บประวัติการส่งของพร้อมผู้ส่ง เวลา รายละเอียด รูป และสมาชิกที่มาร่วม
+- สรุปรายสัปดาห์แสดงจำนวนลูปและจำนวนครั้งที่สมาชิกแต่ละคนเข้าร่วม
+- หน้าสรุปดูได้ทุกสมาชิก ส่วนส่งออก CSV จำกัดเฉพาะแอดมิน
+- ข้อมูลใหม่เก็บใน `gang_deliveries` ภายใน `bot_state.json`; ประวัติเช็คชื่อเดิมไม่ถูกลบ
+
+
+V7 DELIVERY GOODS: Delivery forms include selectable goods (ปูน, น้ำมัน, อคิลิค, ซ่อมไฟ, เงินแดง), quantity validation, delivery history itemization, weekly per-item totals, and CSV export.
