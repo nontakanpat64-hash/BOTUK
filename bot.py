@@ -731,12 +731,35 @@ async def gang_delivery_api(request):
         if name not in allowed_goods or name in seen or quantity < 1 or quantity > 1000000:
             raise web.HTTPBadRequest(text="กรุณาตรวจสอบชนิดของและจำนวน (จำนวนต้องมากกว่า 0)")
         seen.add(name)
-        clean_goods.append({"name": name, "quantity": quantity})
+        try:
+            unit_price = int(item.get("unit_price", 0))
+        except (TypeError, ValueError):
+            unit_price = -1
+        if unit_price < 0 or unit_price > 1000000000:
+            raise web.HTTPBadRequest(text=f"กรุณาตรวจสอบราคาของ {name}")
+        clean_goods.append({"name": name, "quantity": quantity, "unit_price": unit_price,
+                            "total_price": quantity * unit_price})
+    try:
+        player_count = int(payload.get("player_count", len(member_ids)))
+        gang_percent = float(payload.get("gang_percent", 50))
+    except (TypeError, ValueError):
+        raise web.HTTPBadRequest(text="จำนวนคนเล่นหรือเปอร์เซ็นต์เข้าแก๊งไม่ถูกต้อง")
+    if player_count < 1 or player_count > 1000:
+        raise web.HTTPBadRequest(text="จำนวนคนเล่นต้องอยู่ระหว่าง 1 ถึง 1000 คน")
+    if not 0 <= gang_percent <= 100:
+        raise web.HTTPBadRequest(text="เปอร์เซ็นต์เข้าแก๊งต้องอยู่ระหว่าง 0 ถึง 100")
+    gross_total = sum(item["total_price"] for item in clean_goods)
+    gang_amount = round(gross_total * gang_percent / 100, 2)
+    player_pool = round(gross_total - gang_amount, 2)
+    per_player = round(player_pool / player_count, 2)
     now = datetime.now(TZ)
     members_by_id = {m["id"]: m["name"] for m in state.get("members", [])}
     row = {
         "id": uuid.uuid4().hex, "title": title, "details": details,
-        "goods": clean_goods, "photo_url": photo_url,
+        "goods": clean_goods, "gross_total": gross_total,
+        "player_count": player_count, "gang_percent": gang_percent,
+        "gang_amount": gang_amount, "player_pool": player_pool,
+        "per_player": per_player, "photo_url": photo_url,
         "member_ids": member_ids, "member_names": [members_by_id[mid] for mid in member_ids],
         "submitter_id": submitter_id, "submitter_name": submitter["name"],
         "created_at": now.isoformat(), "week": now.strftime("%G-W%V"),
