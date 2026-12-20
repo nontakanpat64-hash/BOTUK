@@ -56,11 +56,33 @@ DEFAULT_SCHEDULES = {
     "กล่อง All": {"first": 50, "interval": 71},
 }
 
+def delivery_week_key(value):
+    """Weekly delivery period: Sunday 18:00 through next Sunday 17:59 (Bangkok)."""
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError:
+            value = datetime.now(TZ)
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=TZ)
+    value = value.astimezone(TZ)
+    days_since_sunday = (value.weekday() + 1) % 7
+    start = value.replace(hour=18, minute=0, second=0, microsecond=0) - timedelta(days=days_since_sunday)
+    if value < start:
+        start -= timedelta(days=7)
+    end = start + timedelta(days=7)
+    return f"{start:%Y-%m-%d %H:%M} – {end:%Y-%m-%d %H:%M}"
+
+
 def load_state():
     try:
         with open(STATE_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
         schedules = data.get("schedules", DEFAULT_SCHEDULES)
+        # Recalculate historical week labels using the Sunday 18:00 Bangkok cutoff.
+        for delivery in data.get("gang_deliveries", []):
+            delivery["week"] = delivery_week_key(delivery.get("created_at"))
+            delivery["player_count"] = len(delivery.get("member_ids", [])) or 1
         # Migrate the former misspelling without losing the saved schedule.
         if "กล่องเทีย" in schedules:
             schedules.setdefault("กล่องเทียร์", schedules["กล่องเทีย"])
@@ -709,7 +731,7 @@ async def gang_delivery_api(request):
     photo_url = clean_text(payload.get("photo_url"), 300)
     member_ids = payload.get("member_ids")
     goods = payload.get("goods")
-    allowed_goods = {"ปูน", "น้ำมัน", "อคิลิค", "ซ่อมไฟ", "เงินแดง"}
+    allowed_goods = {"ปูน", "น้ำมัน", "อคิลิค", "ซ่อมไฟ", "เงินแดง", "แท่งสแตนเลส"}
     if not title:
         raise web.HTTPBadRequest(text="กรุณากรอกชื่อกิจกรรม / ลูป")
     if not photo_url.startswith("/uploads/"):
@@ -734,15 +756,10 @@ async def gang_delivery_api(request):
         # Prices are entered later by an administrator in the weekly report.
         clean_goods.append({"name": name, "quantity": quantity, "unit_price": 0,
                             "total_price": 0})
-    try:
-        player_count = int(payload.get("player_count", len(member_ids)))
-        gang_percent = float(payload.get("gang_percent", 50))
-    except (TypeError, ValueError):
-        raise web.HTTPBadRequest(text="จำนวนคนเล่นหรือเปอร์เซ็นต์เข้าแก๊งไม่ถูกต้อง")
+    player_count = len(member_ids)
     if player_count < 1 or player_count > 1000:
-        raise web.HTTPBadRequest(text="จำนวนคนเล่นต้องอยู่ระหว่าง 1 ถึง 1000 คน")
-    if not 0 <= gang_percent <= 100:
-        raise web.HTTPBadRequest(text="เปอร์เซ็นต์เข้าแก๊งต้องอยู่ระหว่าง 0 ถึง 100")
+        raise web.HTTPBadRequest(text="จำนวนสมาชิกที่ถูกแท็กต้องอยู่ระหว่าง 1 ถึง 1000 คน")
+    gang_percent = 50.0
     gross_total = sum(item["total_price"] for item in clean_goods)
     gang_amount = round(gross_total * gang_percent / 100, 2)
     player_pool = round(gross_total - gang_amount, 2)
@@ -757,7 +774,7 @@ async def gang_delivery_api(request):
         "per_player": per_player, "photo_url": photo_url,
         "member_ids": member_ids, "member_names": [members_by_id[mid] for mid in member_ids],
         "submitter_id": submitter_id, "submitter_name": submitter["name"],
-        "created_at": now.isoformat(), "week": now.strftime("%G-W%V"),
+        "created_at": now.isoformat(), "week": delivery_week_key(now),
     }
     state.setdefault("gang_deliveries", []).append(row)
     save_state()
@@ -793,15 +810,11 @@ async def gang_delivery_accounting_api(request):
         quantity = int(old.get("quantity", 0))
         clean_goods.append({"name": old.get("name"), "quantity": quantity,
                             "unit_price": unit_price, "total_price": quantity * unit_price})
-    try:
-        player_count = int(payload.get("player_count"))
-        gang_percent = float(payload.get("gang_percent"))
-    except (TypeError, ValueError):
-        raise web.HTTPBadRequest(text="จำนวนคนเล่นหรือเปอร์เซ็นต์เข้าแก๊งไม่ถูกต้อง")
-    if player_count < 1 or player_count > 1000:
-        raise web.HTTPBadRequest(text="จำนวนคนเล่นต้องอยู่ระหว่าง 1 ถึง 1000 คน")
-    if not 0 <= gang_percent <= 100:
-        raise web.HTTPBadRequest(text="เปอร์เซ็นต์เข้าแก๊งต้องอยู่ระหว่าง 0 ถึง 100")
+    # Headcount is always derived from the members tagged on this delivery.
+    player_count = len(row.get("member_ids", []))
+    if player_count < 1:
+        raise web.HTTPBadRequest(text="รายการนี้ไม่มีสมาชิกที่ถูกแท็ก จึงคำนวณส่วนแบ่งไม่ได้")
+    gang_percent = 50.0
     gross_total = sum(g["total_price"] for g in clean_goods)
     gang_amount = round(gross_total * gang_percent / 100, 2)
     player_pool = round(gross_total - gang_amount, 2)
