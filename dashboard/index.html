@@ -686,6 +686,10 @@ function openEventCheckin(category,round){
 }
 function renderReports(data){
   const host=document.getElementById('reportSummary');if(!host)return;
+  // Do not rebuild report inputs while an administrator is typing. The dashboard
+  // refreshes frequently; rebuilding the DOM was resetting number fields to 0.
+  const active=document.activeElement;
+  if(active && active.matches('.weekly-price-input')) return;
   const deliveries=data.gang_deliveries||[];const weeks={};
   for(const row of deliveries){
     const week=row.week||'ไม่ระบุสัปดาห์';weeks[week]??={loops:0,members:{},goods:{},gross:0,gang:0,attendances:0};
@@ -708,15 +712,30 @@ function renderReports(data){
     const info=weeks[week];
     const goodsRows=Object.entries(info.goods).map(([name,g])=>`<tr><td>${escapeHtml(name)}</td><td>${g.quantity.toLocaleString('th-TH')}</td><td>${money(g.total)}</td></tr>`).join('');
     const rows=members.map(m=>{const rec=info.members[m.id];return `<tr><td>${escapeHtml(m.name)}</td><td>${rec?rec.count:0} รอบ</td><td>${rec?money(rec.share):money(0)}</td><td>${rec?escapeHtml(rec.loops.join(', ')):'—'}</td></tr>`;}).join('');
-    const weekRows=deliveries.filter(r=>(r.week||'ไม่ระบุสัปดาห์')===week);const accountingEditor=data.admin?weekRows.map(r=>`<div class="module-editor" style="display:block"><h4>คำนวณรอบ: ${escapeHtml(r.title)} · เฉพาะแอดมิน</h4><div class="structured-form">${(r.goods||[]).map((g,i)=>`<label>${escapeHtml(g.name)} · ราคา/หน่วย<input class="field" type="number" min="0" step="1" id="acct-price-${r.id}-${i}" value="${Number(g.unit_price||0)}"></label>`).join('')}<p class="muted">สมาชิกที่ถูกแท็ก: ${(r.member_ids||[]).length} คน · เข้าแก๊ง 50% (อัตโนมัติ)</p></div><button class="action-btn" onclick="saveDeliveryAccounting('${r.id}')">บันทึกการคำนวณ</button><p class="muted">ยอดขาย ${money(r.gross_total||0)} · เข้าแก๊ง ${money(r.gang_amount||0)} · เงินต่อคน ${money(r.per_player||0)}</p></div>`).join(''):'';return `<section class="structured-card"><h3>รายงานส่งของประจำสัปดาห์ · ${escapeHtml(week)}</h3><div class="record-grid"><div class="record-card"><div class="muted">จำนวนรอบกิจกรรม</div><div class="countdown">${info.loops}</div></div><div class="record-card"><div class="muted">ยอดขายรวม</div><div class="countdown">${money(info.gross)}</div></div><div class="record-card"><div class="muted">เงินเข้าแก๊ง</div><div class="countdown">${money(info.gang)}</div></div><div class="record-card"><div class="muted">สมาชิกเข้าร่วมสะสม</div><div class="countdown">${info.attendances} ครั้ง</div></div></div><h3>สรุปแยกตามชนิดของ</h3><table class="member-table"><thead><tr><th>ชนิดของ</th><th>จำนวน</th><th>มูลค่ารวม</th></tr></thead><tbody>${goodsRows||'<tr><td colspan="3">ไม่มีข้อมูล</td></tr>'}</tbody></table><h3>สรุปรายสมาชิก</h3><table class="member-table"><thead><tr><th>สมาชิก</th><th>เข้าร่วม</th><th>เงินแบ่งเฉลี่ย*</th><th>กิจกรรม / ลูป</th></tr></thead><tbody>${rows||'<tr><td colspan="4">ไม่มีสมาชิก</td></tr>'}</tbody></table><p class="muted">*คำนวณจากเงินแบ่งต่อคนของแต่ละรอบที่สมาชิกมีชื่อเข้าร่วม</p>${accountingEditor}</section>`;
+    const weekRows=deliveries.filter(r=>(r.week||'ไม่ระบุสัปดาห์')===week);
+    const goodsTypes=['ปูน','น้ำมัน','อคิลิค','ซ่อมไฟ','เงินแดง','แท่งสแตนเลส'];
+    const latestPrices={};
+    for(const type of goodsTypes){const found=weekRows.flatMap(r=>r.goods||[]).find(g=>g.name===type&&Number(g.unit_price)>0);latestPrices[type]=found?Number(found.unit_price):'';}
+    const accountingEditor=data.admin?`<div class="module-editor" style="display:block"><h4>ตั้งราคาประจำสัปดาห์ · เฉพาะแอดมิน</h4><p class="muted">ใส่ราคาทั้ง 6 ชนิดในหน้าเดียว ระบบจะนำราคาไปคำนวณทุกรอบของสัปดาห์นี้ โดยนับสมาชิกจากแท็กอัตโนมัติ</p><div class="structured-form">${goodsTypes.map(type=>`<label>${type} · ราคา/หน่วย<input class="field weekly-price-input" type="text" inputmode="decimal" autocomplete="off" data-week="${escapeHtml(week)}" data-good="${type}" value="${latestPrices[type]}"></label>`).join('')}</div><button class="action-btn" onclick="saveWeeklyPrices(${JSON.stringify(week)})">บันทึกราคาและคำนวณทั้งสัปดาห์</button><p class="muted">${weekRows.length} รอบกิจกรรม · คำนวณยอดขาย เงินเข้าแก๊ง 50% และเงินแบ่งสมาชิกให้ใหม่ทั้งหมด</p></div>`:'';
+    return `<section class="structured-card"><h3>รายงานส่งของประจำสัปดาห์ · ${escapeHtml(week)}</h3><div class="record-grid"><div class="record-card"><div class="muted">จำนวนรอบกิจกรรม</div><div class="countdown">${info.loops}</div></div><div class="record-card"><div class="muted">ยอดขายรวม</div><div class="countdown">${money(info.gross)}</div></div><div class="record-card"><div class="muted">เงินเข้าแก๊ง</div><div class="countdown">${money(info.gang)}</div></div><div class="record-card"><div class="muted">สมาชิกเข้าร่วมสะสม</div><div class="countdown">${info.attendances} ครั้ง</div></div></div><h3>สรุปแยกตามชนิดของ</h3><table class="member-table"><thead><tr><th>ชนิดของ</th><th>จำนวน</th><th>มูลค่ารวม</th></tr></thead><tbody>${goodsRows||'<tr><td colspan="3">ไม่มีข้อมูล</td></tr>'}</tbody></table><h3>สรุปรายสมาชิก</h3><table class="member-table"><thead><tr><th>สมาชิก</th><th>เข้าร่วม</th><th>เงินแบ่งเฉลี่ย*</th><th>กิจกรรม / ลูป</th></tr></thead><tbody>${rows||'<tr><td colspan="4">ไม่มีสมาชิก</td></tr>'}</tbody></table><p class="muted">*คำนวณจากเงินแบ่งต่อคนของแต่ละรอบที่สมาชิกมีชื่อเข้าร่วม</p>${accountingEditor}</section>`;
   }).join('')||'<div class="empty-small">ยังไม่มีข้อมูลส่งของรายสัปดาห์</div>';
 }
-async function saveDeliveryAccounting(id){
+async function saveWeeklyPrices(week){
   if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
-  const row=(latestData.gang_deliveries||[]).find(x=>x.id===id);if(!row)return;
-  const goods=(row.goods||[]).map((g,i)=>({name:g.name,quantity:Number(g.quantity),unit_price:Number(document.getElementById(`acct-price-${id}-${i}`)?.value)}));
-  if(goods.some(g=>!Number.isInteger(g.unit_price)||g.unit_price<0)){alert('กรุณาตรวจสอบราคาของให้ถูกต้อง');return;}
-  try{await apiPost(`/api/gang-delivery/${encodeURIComponent(id)}/accounting`,{goods});await refresh();alert('บันทึกราคาแล้ว ระบบคำนวณจากสมาชิกที่ถูกแท็กให้อัตโนมัติ');}catch(e){alert(e.message);}
+  const types=['ปูน','น้ำมัน','อคิลิค','ซ่อมไฟ','เงินแดง','แท่งสแตนเลส'];
+  const inputs=[...document.querySelectorAll('.weekly-price-input')].filter(el=>el.dataset.week===week);
+  const prices={};
+  for(const type of types){const input=inputs.find(el=>el.dataset.good===type);const raw=(input?.value??'').trim();if(raw===''){prices[type]=null;continue;}const value=Number(raw);if(!Number.isFinite(value)||value<0||!Number.isInteger(value)){alert(`กรุณาตรวจสอบราคาของ ${type} (ใส่จำนวนเต็มตั้งแต่ 0 ขึ้นไป)`);input?.focus();return;}prices[type]=value;}
+  const rows=(latestData.gang_deliveries||[]).filter(r=>(r.week||'ไม่ระบุสัปดาห์')===week);
+  if(!rows.length){alert('สัปดาห์นี้ยังไม่มีรายการส่งของ');return;}
+  const updates=rows.filter(r=>(r.goods||[]).some(g=>prices[g.name]!==null&&prices[g.name]!==undefined));
+  if(!updates.length){alert('ยังไม่มีราคาที่กรอกตรงกับรายการของในสัปดาห์นี้');return;}
+  const button=document.activeElement;if(button?.tagName==='BUTTON'){button.disabled=true;button.textContent='กำลังคำนวณ...';}
+  try{
+    await Promise.all(updates.map(row=>{const goods=(row.goods||[]).map(g=>({name:g.name,quantity:Number(g.quantity),unit_price:prices[g.name]??Number(g.unit_price||0)}));return apiPost(`/api/gang-delivery/${encodeURIComponent(row.id)}/accounting`,{goods});}));
+    await refresh();alert(`บันทึกราคาและคำนวณแล้ว ${updates.length} รอบกิจกรรม`);
+  }catch(e){alert(e.message||'บันทึกไม่สำเร็จ กรุณาลองใหม่');}
+  finally{if(button?.tagName==='BUTTON'){button.disabled=false;button.textContent='บันทึกราคาและคำนวณทั้งสัปดาห์';}}
 }
 function exportReportCsv(){
   if(!latestData?.admin){alert('เฉพาะแอดมินเท่านั้น');return;}
